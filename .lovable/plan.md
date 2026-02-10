@@ -1,107 +1,87 @@
 
 
-# Fase 2: Modulos Core - Asambleas, Preguntas, Participantes
+# Fase 3: Modulos Complementarios
 
 ## Resumen
-Implementar los 4 modulos core: modal de crear/editar asambleas con cambio de estado, tab de preguntas con CRUD y reordenamiento, tab de participantes con tabla y CSV import, y estadisticas en vivo en el detalle.
+Implementar los 4 modulos restantes: gestion de unidades con CRUD y CSV, acreditacion QR con escaner de camara, proyeccion en vivo con Realtime, y auditoria con filtros y exportacion.
 
 ---
 
 ## Archivos nuevos a crear
 
-### 1. `src/components/asamblea/AsambleaFormModal.tsx`
-Modal con formulario para crear y editar asambleas. Campos:
-- nombre_edificio (texto, requerido)
-- fecha_asamblea (datetime picker)
-- admin_nombre, admin_email, admin_telefono
-- nit_copropiedad, url_documentacion
-- copropiedad_id (select desde tabla copropiedades, solo visible para superadmin)
+### 1. `src/components/unidades/UnidadFormModal.tsx`
+Modal para crear/editar unidad en tabla `unidades`:
+- codigo (texto, requerido)
+- tipo (select: apartamento, penthouse, local_comercial, parqueadero, deposito, oficina)
+- propietario_nombre, propietario_telefono, propietario_email
+- coeficiente (numerico > 0, validacion zod)
+- copropiedad_id (asignado automaticamente segun rol; select para superadmin)
+- Inserta/actualiza en `unidades`
 
-Inserta/actualiza en tabla `config_asambleas`. Incluye validacion con zod.
+### 2. `src/components/unidades/ImportarUnidadesCSVModal.tsx`
+Modal para importar unidades desde CSV:
+- Reutiliza el patron de `ImportarCSVModal` de participantes
+- Columnas esperadas: codigo, tipo, propietario_nombre, propietario_telefono, propietario_email, coeficiente
+- Valida que coeficiente > 0
+- Insert masivo en `unidades` con copropiedad_id del usuario
 
-### 2. `src/components/asamblea/EstadoAsambleaControl.tsx`
-Componente para avanzar el estado de la asamblea secuencialmente:
-- Registro -> En Sesion -> Votacion Abierta -> Finalizada
-- Boton que muestra el siguiente estado posible
-- Confirmacion antes de cambiar (AlertDialog)
-- Solo visible para superadmin y admin_copropiedad (no auditor)
+### 3. `src/pages/admin/QRAcreditacion.tsx`
+Pagina de acreditacion QR para una asamblea:
+- Acceso al escaner de camara usando la API nativa `navigator.mediaDevices.getUserMedia`
+- Decodificar QR usando una libreria ligera (se analizara usar `jsQR` via CDN o implementacion manual de lectura de canvas)
+- Al detectar QR: llamar `supabase.rpc('acreditar_participante', { p_asamblea_id, p_qr_token })`
+- Mostrar resultado en card: nombre del participante, unidad, quorum actualizado
+- Manejar errores: QR_INVALIDO (token no existe), YA_ACREDITADO (ya fue acreditado)
+- Sonido/vibracion de feedback al escanear
+- Input manual de token como alternativa al escaner
 
-### 3. `src/components/asamblea/TabPreguntas.tsx`
-Tab completo de preguntas para una asamblea:
-- Lista de preguntas desde `gestion_preguntas` filtradas por `asamblea_id`, ordenadas por `orden_presentacion`
-- Cada pregunta muestra: texto_pregunta, opciones como badges, estado, ronda_numero, tipo_calculo
-- Toggle `visible_en_proyeccion` (switch inline)
-- Botones para cambiar estado: Borrador -> Activa -> Cerrada
-- Boton "Nueva Pregunta" abre modal de creacion
-- Reordenar: botones de subir/bajar (sin libreria de drag & drop externa, usando swap de `orden_presentacion`)
-
-### 4. `src/components/asamblea/PreguntaFormModal.tsx`
-Modal para crear/editar pregunta:
-- texto_pregunta (textarea)
-- opciones_json (input tipo tags - agregar/quitar opciones, default ["SI","NO","ABSTENCION"])
-- tipo_calculo (select: COEFICIENTE / NOMINAL)
-- ronda_numero (number input)
-- visible_en_proyeccion (checkbox)
-
-Inserta/actualiza en `gestion_preguntas`.
-
-### 5. `src/components/asamblea/ResultadosVotacion.tsx`
-Seccion de solo lectura que muestra resultados desde `vista_resultados_votacion`:
-- Filtrado por pregunta_id
-- Barras horizontales mostrando total_votos y total_peso por valor_voto
-- Solo aparece cuando la pregunta esta en estado Activa o Cerrada
-
-### 6. `src/components/asamblea/TabParticipantes.tsx`
-Tab de participantes/censo:
-- Tabla con columnas: nombre_completo, nombre_unidad, coeficiente, tipo_usuario, estado_acreditacion
-- Badge de acreditacion (verde=acreditado, gris=sin_acreditar)
-- Boton "Nuevo Participante" abre modal
-- Boton "Importar CSV" para carga masiva
-- Busqueda por nombre o unidad
-
-### 7. `src/components/asamblea/ParticipanteFormModal.tsx`
-Modal para crear/editar participante en `censo_maestro`:
-- telefono_id (formato E.164, validacion)
-- codigo_acceso (texto)
-- nombre_completo, nombre_unidad
-- coeficiente (numerico > 0)
-- tipo_usuario (select: PROPIETARIO / DELEGADO)
-- unidad_id (select opcional desde tabla unidades filtrada por copropiedad)
-- Campos condicionales de delegado (delegado_nombre, delegado_telefono) visibles solo si tipo_usuario = DELEGADO
-
-### 8. `src/components/asamblea/ImportarCSVModal.tsx`
-Modal para importar participantes desde CSV:
-- Input file para seleccionar .csv
-- Preview de las primeras filas parseadas
-- Mapeo automatico de columnas (nombre_completo, nombre_unidad, telefono_id, coeficiente, tipo_usuario, codigo_acceso)
-- Boton confirmar que hace insert masivo en `censo_maestro`
-- Muestra resumen: X insertados, Y errores
+### 4. `src/pages/Proyeccion.tsx`
+Pagina publica de proyeccion en vivo (SIN autenticacion):
+- Ruta: `/proyeccion/:id`
+- Suscripcion Realtime a 4 tablas: registro_votos, censo_maestro, gestion_preguntas, config_asambleas
+- Secciones:
+  - Barra de quorum animada (porcentaje de acreditados) usando `vista_dashboard_asamblea`
+  - Lista de preguntas activas con graficos de barras de resultados desde `vista_resultados_votacion`
+  - Estado actual de la asamblea con indicador visual
+- Diseno fullscreen optimizado para proyector (fuentes grandes, alto contraste)
+- Auto-refresh cuando llegan eventos Realtime
 
 ---
 
 ## Archivos existentes a modificar
 
-### 9. `src/pages/admin/Asambleas.tsx`
-- Conectar boton "Nueva Asamblea" al modal `AsambleaFormModal`
-- Agregar estado para abrir/cerrar modal y para edicion
-- Refrescar lista despues de crear/editar
-- Agregar indicador de quorum en cada card (desde vista_asambleas si tiene esos campos, o calcular)
+### 5. `src/pages/admin/Unidades.tsx`
+Reemplazar placeholder por modulo completo:
+- Tabla con columnas: codigo, tipo, propietario_nombre, coeficiente
+- Filtrado por copropiedad_id segun rol
+- Busqueda por codigo o propietario
+- Botones: Nueva Unidad, Importar CSV, Editar (cada fila)
+- Mostrar suma total de coeficientes en footer
+- Ocultar acciones de escritura para auditor
 
-### 10. `src/pages/admin/AsambleaDetalle.tsx`
-- Reemplazar tabs placeholder por componentes reales: `TabPreguntas` y `TabParticipantes`
-- Agregar `EstadoAsambleaControl` en el header
-- Pasar `asamblea_id` como prop a los tabs
-- Agregar boton de editar asamblea que abre `AsambleaFormModal` con datos precargados
+### 6. `src/pages/admin/Auditoria.tsx`
+Reemplazar placeholder por modulo completo:
+- Tabla de `audit_logs` con columnas: accion, usuario_id, asamblea_id, created_at, detalle_json
+- Filtros:
+  - Por accion (select con opciones dinamicas)
+  - Por asamblea (select con lista de asambleas)
+  - Por rango de fechas (date pickers)
+- Filtrado por copropiedad_id para admin_copropiedad
+- Boton "Exportar CSV" que genera y descarga archivo
+- Paginacion (cargar en lotes de 50)
+
+### 7. `src/App.tsx`
+Agregar nuevas rutas:
+- `/admin/asamblea/:id/qr` → `QRAcreditacion` (protegida)
+- `/proyeccion/:id` → `Proyeccion` (publica, fuera de ProtectedRoute)
 
 ---
 
 ## Detalles tecnicos
 
-- **Validacion**: zod schemas para formularios de asamblea, pregunta y participante
-- **Queries**: usar `supabase.from('tabla').select/insert/update` con tipos castados via `as unknown as Type`
-- **CSV parsing**: implementar parser manual (split por lineas y comas) sin libreria externa
-- **Reorder**: swap de `orden_presentacion` entre dos filas con UPDATE individual
-- **Roles**: ocultar botones de crear/editar/eliminar para rol auditor
-- **Toast**: feedback con sonner para exito/error en todas las operaciones
-- **No se escribe en registro_votos**: resultados de votacion solo lectura desde vista
+- **QR Scanner**: Usar `jsQR` como dependencia npm para decodificar frames de camara en canvas. Ciclo: capturar frame → dibujar en canvas → decodificar con jsQR → si hay resultado, llamar RPC.
+- **Realtime**: Canal unico `proyeccion-{id}` con listeners en 4 tablas. Al recibir evento, refetch de datos desde views.
+- **CSV Export (Auditoria)**: Construir string CSV manualmente y descargar via `Blob` + `URL.createObjectURL`.
+- **Coeficientes**: Mostrar suma total en la pagina de unidades para validacion visual.
+- **Roles**: QR solo disponible para superadmin y admin_copropiedad. Proyeccion es publica. Auditoria filtrada por copropiedad.
 
