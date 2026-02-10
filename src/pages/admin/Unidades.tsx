@@ -1,19 +1,166 @@
+import { useEffect, useState, useCallback } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent } from '@/components/ui/card';
-import { HomeIcon } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
+import { Loader2, Plus, Upload, Pencil, Search, HomeIcon } from 'lucide-react';
+import type { Unidad, TipoUnidad } from '@/types/database';
+import UnidadFormModal from '@/components/unidades/UnidadFormModal';
+import ImportarUnidadesCSVModal from '@/components/unidades/ImportarUnidadesCSVModal';
+
+const TIPO_LABELS: Record<TipoUnidad, string> = {
+  apartamento: 'Apartamento',
+  penthouse: 'Penthouse',
+  local_comercial: 'Local Comercial',
+  parqueadero: 'Parqueadero',
+  deposito: 'Depósito',
+  oficina: 'Oficina',
+};
 
 const Unidades = () => {
+  const { authUser } = useAuth();
+  const [unidades, setUnidades] = useState<Unidad[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [modalOpen, setModalOpen] = useState(false);
+  const [csvModalOpen, setCsvModalOpen] = useState(false);
+  const [editingUnidad, setEditingUnidad] = useState<Unidad | null>(null);
+
+  const copropiedadId = authUser?.copropiedadId || '';
+
+  const fetchUnidades = useCallback(async () => {
+    let query = supabase.from('unidades').select('*').order('codigo');
+    if (authUser?.role === 'admin_copropiedad' && copropiedadId) {
+      query = query.eq('copropiedad_id', copropiedadId);
+    }
+    const { data } = await query;
+    if (data) setUnidades(data as unknown as Unidad[]);
+    setLoading(false);
+  }, [authUser, copropiedadId]);
+
+  useEffect(() => { fetchUnidades(); }, [fetchUnidades]);
+
+  const filtered = unidades.filter(u => {
+    if (!search) return true;
+    const s = search.toLowerCase();
+    return u.codigo.toLowerCase().includes(s) || (u.propietario_nombre || '').toLowerCase().includes(s);
+  });
+
+  const sumaCoeficientes = filtered.reduce((sum, u) => sum + u.coeficiente, 0);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  const isReadOnly = authUser?.role === 'auditor';
+
   return (
     <div>
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold">Unidades</h1>
-        <p className="text-muted-foreground">Catálogo de inmuebles de la copropiedad</p>
+      <div className="mb-6 flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold">Unidades</h1>
+          <p className="text-muted-foreground">Catálogo de inmuebles de la copropiedad</p>
+        </div>
+        {!isReadOnly && (
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={() => setCsvModalOpen(true)}>
+              <Upload className="mr-2 h-4 w-4" /> Importar CSV
+            </Button>
+            <Button onClick={() => { setEditingUnidad(null); setModalOpen(true); }}>
+              <Plus className="mr-2 h-4 w-4" /> Nueva Unidad
+            </Button>
+          </div>
+        )}
       </div>
-      <Card>
-        <CardContent className="flex flex-col items-center justify-center py-12">
-          <HomeIcon className="mb-4 h-12 w-12 text-muted-foreground" />
-          <p className="text-muted-foreground">Módulo de unidades — próximamente en Fase 3</p>
-        </CardContent>
-      </Card>
+
+      <div className="mb-4">
+        <div className="relative max-w-sm">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            placeholder="Buscar por código o propietario..."
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            className="pl-9"
+          />
+        </div>
+      </div>
+
+      {filtered.length === 0 ? (
+        <Card>
+          <CardContent className="flex flex-col items-center justify-center py-12">
+            <HomeIcon className="mb-4 h-12 w-12 text-muted-foreground" />
+            <p className="text-muted-foreground">No hay unidades registradas</p>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="rounded-md border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Código</TableHead>
+                <TableHead>Tipo</TableHead>
+                <TableHead>Propietario</TableHead>
+                <TableHead className="text-right">Coeficiente</TableHead>
+                {!isReadOnly && <TableHead className="w-16" />}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filtered.map(u => (
+                <TableRow key={u.id}>
+                  <TableCell className="font-medium">{u.codigo}</TableCell>
+                  <TableCell>
+                    <Badge variant="outline">{TIPO_LABELS[u.tipo] || u.tipo}</Badge>
+                  </TableCell>
+                  <TableCell>{u.propietario_nombre || '—'}</TableCell>
+                  <TableCell className="text-right">{u.coeficiente.toFixed(4)}</TableCell>
+                  {!isReadOnly && (
+                    <TableCell>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => { setEditingUnidad(u); setModalOpen(true); }}
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                    </TableCell>
+                  )}
+                </TableRow>
+              ))}
+            </TableBody>
+            <TableFooter>
+              <TableRow>
+                <TableCell colSpan={3} className="font-medium">Total coeficientes</TableCell>
+                <TableCell className="text-right font-bold">{sumaCoeficientes.toFixed(4)}</TableCell>
+                {!isReadOnly && <TableCell />}
+              </TableRow>
+            </TableFooter>
+          </Table>
+        </div>
+      )}
+
+      <UnidadFormModal
+        open={modalOpen}
+        onOpenChange={setModalOpen}
+        unidad={editingUnidad}
+        copropiedadId={copropiedadId}
+        onSaved={fetchUnidades}
+      />
+
+      {copropiedadId && (
+        <ImportarUnidadesCSVModal
+          open={csvModalOpen}
+          onOpenChange={setCsvModalOpen}
+          copropiedadId={copropiedadId}
+          onSaved={fetchUnidades}
+        />
+      )}
     </div>
   );
 };
