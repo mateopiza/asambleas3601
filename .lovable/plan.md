@@ -1,97 +1,107 @@
 
 
-# Plan: Panel Admin Asamblea360
+# Fase 2: Modulos Core - Asambleas, Preguntas, Participantes
 
 ## Resumen
-Panel administrativo para gestión de asambleas de propiedad horizontal, conectado a un Supabase existente con schema ya creado. El panel complementa un bot de WhatsApp (n8n) que maneja votaciones.
+Implementar los 4 modulos core: modal de crear/editar asambleas con cambio de estado, tab de preguntas con CRUD y reordenamiento, tab de participantes con tabla y CSV import, y estadisticas en vivo en el detalle.
 
 ---
 
-## Fase 1: Infraestructura Base
+## Archivos nuevos a crear
 
-### 1.1 Conexión Supabase
-- Configurar cliente Supabase con la URL y anon key proporcionadas
-- Crear tipos TypeScript que reflejen exactamente el schema de las tablas
+### 1. `src/components/asamblea/AsambleaFormModal.tsx`
+Modal con formulario para crear y editar asambleas. Campos:
+- nombre_edificio (texto, requerido)
+- fecha_asamblea (datetime picker)
+- admin_nombre, admin_email, admin_telefono
+- nit_copropiedad, url_documentacion
+- copropiedad_id (select desde tabla copropiedades, solo visible para superadmin)
 
-### 1.2 Autenticación y Roles
-- **Página de Login** (`/login`) con email + contraseña usando `supabase.auth.signInWithPassword`
-- Post-login: consultar `user_roles` para obtener el rol y `copropiedad_id`
-- Crear contexto de autenticación con información del usuario y su rol
-- Rutas protegidas: redirigir a `/login` si no hay sesión
-- 3 roles: **superadmin** (acceso total), **admin_copropiedad** (solo su copropiedad), **auditor** (solo lectura)
+Inserta/actualiza en tabla `config_asambleas`. Incluye validacion con zod.
 
-### 1.3 Layout Principal
-- Sidebar con navegación: Asambleas, Unidades, Auditoría
-- Header con nombre del usuario, rol y botón de logout
-- Filtrado automático por `copropiedad_id` para admin_copropiedad
+### 2. `src/components/asamblea/EstadoAsambleaControl.tsx`
+Componente para avanzar el estado de la asamblea secuencialmente:
+- Registro -> En Sesion -> Votacion Abierta -> Finalizada
+- Boton que muestra el siguiente estado posible
+- Confirmacion antes de cambiar (AlertDialog)
+- Solo visible para superadmin y admin_copropiedad (no auditor)
 
----
+### 3. `src/components/asamblea/TabPreguntas.tsx`
+Tab completo de preguntas para una asamblea:
+- Lista de preguntas desde `gestion_preguntas` filtradas por `asamblea_id`, ordenadas por `orden_presentacion`
+- Cada pregunta muestra: texto_pregunta, opciones como badges, estado, ronda_numero, tipo_calculo
+- Toggle `visible_en_proyeccion` (switch inline)
+- Botones para cambiar estado: Borrador -> Activa -> Cerrada
+- Boton "Nueva Pregunta" abre modal de creacion
+- Reordenar: botones de subir/bajar (sin libreria de drag & drop externa, usando swap de `orden_presentacion`)
 
-## Fase 2: Módulos Core
+### 4. `src/components/asamblea/PreguntaFormModal.tsx`
+Modal para crear/editar pregunta:
+- texto_pregunta (textarea)
+- opciones_json (input tipo tags - agregar/quitar opciones, default ["SI","NO","ABSTENCION"])
+- tipo_calculo (select: COEFICIENTE / NOMINAL)
+- ronda_numero (number input)
+- visible_en_proyeccion (checkbox)
 
-### 2.1 Gestión de Asambleas (`/admin/asambleas`)
-- Grid de cards mostrando asambleas desde `vista_asambleas` o `config_asambleas`
-- Cada card muestra: nombre del edificio, fecha, estado, porcentaje de quórum
-- Modal para crear/editar asamblea (campos: nombre_edificio, fecha_asamblea, admin_nombre, admin_email, etc.)
-- Cambio de estado secuencial: Registro → En Sesión → Votación Abierta → Finalizada
-- Filtrado por copropiedad según rol del usuario
+Inserta/actualiza en `gestion_preguntas`.
 
-### 2.2 Detalle de Asamblea (`/admin/asamblea/:id`)
-- **Header** con estadísticas en vivo desde `vista_dashboard_asamblea` (total participantes, acreditados, % quórum)
-- **2 tabs**: Preguntas y Participantes
+### 5. `src/components/asamblea/ResultadosVotacion.tsx`
+Seccion de solo lectura que muestra resultados desde `vista_resultados_votacion`:
+- Filtrado por pregunta_id
+- Barras horizontales mostrando total_votos y total_peso por valor_voto
+- Solo aparece cuando la pregunta esta en estado Activa o Cerrada
 
-### 2.3 Tab Preguntas
-- CRUD sobre tabla `gestion_preguntas`
-- Campos: texto_pregunta, opciones_json (editable como tags), tipo_calculo, ronda_numero
-- Reordenar preguntas con drag & drop (campo `orden_presentacion`)
-- Toggle `visible_en_proyeccion` 
-- Estados: Borrador → Activa → Cerrada
-- Visualización de resultados de votación (solo lectura desde `vista_resultados_votacion`)
+### 6. `src/components/asamblea/TabParticipantes.tsx`
+Tab de participantes/censo:
+- Tabla con columnas: nombre_completo, nombre_unidad, coeficiente, tipo_usuario, estado_acreditacion
+- Badge de acreditacion (verde=acreditado, gris=sin_acreditar)
+- Boton "Nuevo Participante" abre modal
+- Boton "Importar CSV" para carga masiva
+- Busqueda por nombre o unidad
 
-### 2.4 Tab Participantes (Censo)
-- Tabla con datos de `censo_maestro`: nombre_completo, nombre_unidad, coeficiente, tipo_usuario, estado_acreditacion
-- Badge visual para estado de acreditación (sin_acreditar / acreditado)
-- Crear/editar participantes con enlace a unidades
-- **Importación CSV** para carga masiva de participantes
-- Campos de delegado opcionales (delegado_nombre, delegado_telefono)
+### 7. `src/components/asamblea/ParticipanteFormModal.tsx`
+Modal para crear/editar participante en `censo_maestro`:
+- telefono_id (formato E.164, validacion)
+- codigo_acceso (texto)
+- nombre_completo, nombre_unidad
+- coeficiente (numerico > 0)
+- tipo_usuario (select: PROPIETARIO / DELEGADO)
+- unidad_id (select opcional desde tabla unidades filtrada por copropiedad)
+- Campos condicionales de delegado (delegado_nombre, delegado_telefono) visibles solo si tipo_usuario = DELEGADO
 
----
-
-## Fase 3: Módulos Complementarios
-
-### 3.1 Gestión de Unidades (`/admin/unidades`)
-- CRUD sobre tabla `unidades` filtrado por copropiedad
-- Campos: codigo, tipo (enum), propietario_nombre, propietario_telefono, propietario_email, coeficiente
-- **Importación CSV** para carga masiva
-- Validación: suma de coeficientes y que coeficiente > 0
-
-### 3.2 Acreditación QR (`/admin/asamblea/:id/qr`)
-- Escáner de cámara para leer códigos QR
-- Al escanear: llamar RPC `acreditar_participante(asamblea_id, qr_token)`
-- Mostrar resultado: nombre del participante, unidad, quórum actualizado
-- Manejar errores: QR_INVALIDO, YA_ACREDITADO con mensajes claros
-
-### 3.3 Proyección en Vivo (`/proyeccion/:id`)
-- **Sin autenticación** — acceso público con anon key
-- **Realtime** con Supabase channels en 4 tablas
-- Barra de progreso de quórum animada
-- Gráficos de resultados de votación desde `vista_resultados_votacion`
-- Se actualiza automáticamente al recibir nuevos votos, acreditaciones o cambios de estado
-- Diseño optimizado para pantalla grande/proyector
-
-### 3.4 Auditoría (`/admin/auditoria`)
-- Tabla de `audit_logs` con columnas: acción, usuario, asamblea, fecha
-- Filtros por: acción, asamblea, rango de fechas
-- **Exportar a CSV**
-- Solo visible para superadmin y admin_copropiedad (filtrado por su copropiedad)
+### 8. `src/components/asamblea/ImportarCSVModal.tsx`
+Modal para importar participantes desde CSV:
+- Input file para seleccionar .csv
+- Preview de las primeras filas parseadas
+- Mapeo automatico de columnas (nombre_completo, nombre_unidad, telefono_id, coeficiente, tipo_usuario, codigo_acceso)
+- Boton confirmar que hace insert masivo en `censo_maestro`
+- Muestra resumen: X insertados, Y errores
 
 ---
 
-## Diseño y UX
-- Tema profesional y limpio usando shadcn/ui
-- Colores corporativos con tonos azul/índigo para el branding Asamblea360
-- Tablas con paginación y búsqueda
-- Toasts para feedback de acciones (éxito/error)
-- Responsive: funcional en tablet para el escáner QR
-- Texto en español para toda la interfaz
+## Archivos existentes a modificar
+
+### 9. `src/pages/admin/Asambleas.tsx`
+- Conectar boton "Nueva Asamblea" al modal `AsambleaFormModal`
+- Agregar estado para abrir/cerrar modal y para edicion
+- Refrescar lista despues de crear/editar
+- Agregar indicador de quorum en cada card (desde vista_asambleas si tiene esos campos, o calcular)
+
+### 10. `src/pages/admin/AsambleaDetalle.tsx`
+- Reemplazar tabs placeholder por componentes reales: `TabPreguntas` y `TabParticipantes`
+- Agregar `EstadoAsambleaControl` en el header
+- Pasar `asamblea_id` como prop a los tabs
+- Agregar boton de editar asamblea que abre `AsambleaFormModal` con datos precargados
+
+---
+
+## Detalles tecnicos
+
+- **Validacion**: zod schemas para formularios de asamblea, pregunta y participante
+- **Queries**: usar `supabase.from('tabla').select/insert/update` con tipos castados via `as unknown as Type`
+- **CSV parsing**: implementar parser manual (split por lineas y comas) sin libreria externa
+- **Reorder**: swap de `orden_presentacion` entre dos filas con UPDATE individual
+- **Roles**: ocultar botones de crear/editar/eliminar para rol auditor
+- **Toast**: feedback con sonner para exito/error en todas las operaciones
+- **No se escribe en registro_votos**: resultados de votacion solo lectura desde vista
 
