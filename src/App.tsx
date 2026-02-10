@@ -13,6 +13,7 @@ import QRAcreditacion from "@/pages/admin/QRAcreditacion";
 import Unidades from "@/pages/admin/Unidades";
 import Auditoria from "@/pages/admin/Auditoria";
 import Proyeccion from "@/pages/Proyeccion";
+import LandingPage from "@/pages/LandingPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -26,7 +27,7 @@ const App = () => (
         <AuthProvider>
           <Routes>
             <Route path="/login" element={<Login />} />
-            <Route path="/" element={<Navigate to="/admin/asambleas" replace />} />
+            <Route path="/" element={<LandingPage />} />
             <Route path="/proyeccion/:id" element={<Proyeccion />} />
             <Route
               path="/admin"

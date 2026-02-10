@@ -38,6 +38,13 @@ All colors MUST be HSL.
 
     --radius: 0.5rem;
 
+    --a360-blue: 201 79% 36%;
+    --a360-deep: 213 52% 18%;
+    --a360-green: 121 39% 53%;
+    --a360-gray-light: 214 33% 97%;
+    --a360-gray-mid: 210 30% 88%;
+    --a360-text: 221 39% 11%;
+
     --sidebar-background: 0 0% 98%;
 
     --sidebar-foreground: 240 5.3% 26.1%;
