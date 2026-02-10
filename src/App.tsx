@@ -9,8 +9,10 @@ import AdminLayout from "@/components/AdminLayout";
 import Login from "@/pages/Login";
 import Asambleas from "@/pages/admin/Asambleas";
 import AsambleaDetalle from "@/pages/admin/AsambleaDetalle";
+import QRAcreditacion from "@/pages/admin/QRAcreditacion";
 import Unidades from "@/pages/admin/Unidades";
 import Auditoria from "@/pages/admin/Auditoria";
+import Proyeccion from "@/pages/Proyeccion";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -25,6 +27,7 @@ const App = () => (
           <Routes>
             <Route path="/login" element={<Login />} />
             <Route path="/" element={<Navigate to="/admin/asambleas" replace />} />
+            <Route path="/proyeccion/:id" element={<Proyeccion />} />
             <Route
               path="/admin"
               element={
@@ -36,6 +39,7 @@ const App = () => (
               <Route index element={<Navigate to="asambleas" replace />} />
               <Route path="asambleas" element={<Asambleas />} />
               <Route path="asamblea/:id" element={<AsambleaDetalle />} />
+              <Route path="asamblea/:id/qr" element={<QRAcreditacion />} />
               <Route path="unidades" element={<Unidades />} />
               <Route path="auditoria" element={<Auditoria />} />
             </Route>
