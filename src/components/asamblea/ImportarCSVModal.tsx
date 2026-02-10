@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from 'sonner';
-import { Upload } from 'lucide-react';
+import { Upload, Download } from 'lucide-react';
 
 interface Props {
   open: boolean;
@@ -124,8 +124,18 @@ export default function ImportarCSVModal({ open, onOpenChange, asambleaId, onSav
           <p className="text-sm text-muted-foreground">
             Columnas esperadas: {EXPECTED_COLS.join(', ')}
           </p>
-          <div className="flex gap-2">
+          <div className="flex items-center gap-2">
             <input ref={fileRef} type="file" accept=".csv" onChange={handleFile} className="text-sm" />
+            <Button variant="ghost" size="sm" onClick={() => {
+              const csv = EXPECTED_COLS.join(',') + '\nJuan Pérez,APT-101,3001234567,5.2500,PROPIETARIO,ABC123';
+              const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url; a.download = 'plantilla_participantes.csv'; a.click();
+              URL.revokeObjectURL(url);
+            }}>
+              <Download className="mr-1 h-4 w-4" /> Plantilla
+            </Button>
           </div>
 
           {parsed.length > 0 && !result && (
