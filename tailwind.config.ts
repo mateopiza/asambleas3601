@@ -13,7 +13,17 @@ export default {
       },
     },
     extend: {
+      fontFamily: {
+        roboto: ['Roboto', 'Arial', 'Helvetica', 'sans-serif'],
+        montserrat: ['Montserrat', 'Arial', 'Helvetica', 'sans-serif'],
+      },
       colors: {
+        'a360-blue': '#1469A1',
+        'a360-deep': '#152C48',
+        'a360-green': '#59B35B',
+        'a360-gray-light': '#F5F7FA',
+        'a360-gray-mid': '#D9E2EC',
+        'a360-text': '#111827',
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
