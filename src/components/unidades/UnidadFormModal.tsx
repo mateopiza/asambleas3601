@@ -107,7 +107,25 @@ export default function UnidadFormModal({ open, onOpenChange, unidad, copropieda
       return;
     }
 
+    // Check coefficient sum warning
     setSaving(true);
+    try {
+      const coefVal = Number(form.coeficiente);
+      const { data: allUnidades } = await supabase
+        .from('unidades')
+        .select('id, coeficiente')
+        .eq('copropiedad_id', form.copropiedad_id || copropiedadId || '');
+      if (allUnidades) {
+        const sumaOtras = allUnidades
+          .filter(u => !unidad || u.id !== unidad.id)
+          .reduce((sum, u) => sum + Number(u.coeficiente), 0);
+        const nuevaSuma = sumaOtras + coefVal;
+        if (nuevaSuma > 100.00005) {
+          toast.warning(`Advertencia: la suma de coeficientes será ${nuevaSuma.toFixed(4)}%, superior a 100%`);
+        }
+      }
+    } catch { /* continue saving */ }
+
     const payload: Record<string, unknown> = {
       codigo: form.codigo.trim(),
       tipo: form.tipo,

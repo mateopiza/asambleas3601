@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Plus, Upload, Pencil, Users } from 'lucide-react';
+import { Plus, Upload, Pencil, Users, Download } from 'lucide-react';
 import type { CensoMaestro } from '@/types/database';
 import ParticipanteFormModal from './ParticipanteFormModal';
 import ImportarCSVModal from './ImportarCSVModal';
@@ -41,6 +41,22 @@ export default function TabParticipantes({ asambleaId, copropiedadId }: Props) {
     return !q || p.nombre_completo.toLowerCase().includes(q) || p.nombre_unidad.toLowerCase().includes(q);
   });
 
+  const exportCSV = () => {
+    const escape = (v: string) => (v || '').replace(/"/g, '""');
+    const header = 'Nombre,Unidad,Coeficiente,Tipo,Estado Acreditacion,Delegado Nombre,Delegado Telefono';
+    const rows = filtered.map(p =>
+      `"${escape(p.nombre_completo)}","${escape(p.nombre_unidad)}",${Number(p.coeficiente).toFixed(4)},"${escape(p.tipo_usuario)}","${p.estado_acreditacion === 'acreditado' ? 'Acreditado' : 'Sin acreditar'}","${escape((p as any).delegado_nombre || '')}","${escape((p as any).delegado_telefono || '')}"`
+    );
+    const csv = [header, ...rows].join('\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `participantes_asamblea_${asambleaId}_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-3">
@@ -50,16 +66,23 @@ export default function TabParticipantes({ asambleaId, copropiedadId }: Props) {
           onChange={e => setSearch(e.target.value)}
           className="max-w-sm"
         />
-        {!isReadOnly && (
-          <div className="flex gap-2 ml-auto">
-            <Button variant="outline" onClick={() => setCsvOpen(true)}>
-              <Upload className="mr-2 h-4 w-4" /> Importar CSV
+        <div className="flex gap-2 ml-auto">
+          {participantes.length > 0 && (
+            <Button variant="outline" onClick={exportCSV}>
+              <Download className="mr-2 h-4 w-4" /> Exportar CSV
             </Button>
-            <Button onClick={() => { setEditing(null); setModalOpen(true); }}>
-              <Plus className="mr-2 h-4 w-4" /> Nuevo Participante
-            </Button>
-          </div>
-        )}
+          )}
+          {!isReadOnly && (
+            <>
+              <Button variant="outline" onClick={() => setCsvOpen(true)}>
+                <Upload className="mr-2 h-4 w-4" /> Importar CSV
+              </Button>
+              <Button onClick={() => { setEditing(null); setModalOpen(true); }}>
+                <Plus className="mr-2 h-4 w-4" /> Nuevo Participante
+              </Button>
+            </>
+          )}
+        </div>
       </div>
 
       {filtered.length === 0 ? (

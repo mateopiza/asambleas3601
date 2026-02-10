@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { Loader2, Plus, Upload, Pencil, Search, HomeIcon } from 'lucide-react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Loader2, Plus, Upload, Pencil, Search, HomeIcon, Download, CheckCircle2, AlertTriangle } from 'lucide-react';
 import type { Unidad, TipoUnidad } from '@/types/database';
 import UnidadFormModal from '@/components/unidades/UnidadFormModal';
 import ImportarUnidadesCSVModal from '@/components/unidades/ImportarUnidadesCSVModal';
@@ -50,6 +51,24 @@ const Unidades = () => {
   });
 
   const sumaCoeficientes = filtered.reduce((sum, u) => sum + u.coeficiente, 0);
+  const sumaTotalCoeficientes = unidades.reduce((sum, u) => sum + u.coeficiente, 0);
+  const coeficientesOk = Math.abs(sumaTotalCoeficientes - 100) < 0.00005;
+
+  const exportCSV = () => {
+    const escape = (v: string) => v.replace(/"/g, '""');
+    const header = 'Codigo,Tipo,Propietario,Telefono,Email,Coeficiente';
+    const rows = filtered.map(u =>
+      `"${escape(u.codigo)}","${escape(TIPO_LABELS[u.tipo] || u.tipo)}","${escape(u.propietario_nombre || '')}","${escape(u.propietario_telefono || '')}","${escape(u.propietario_email || '')}",${u.coeficiente.toFixed(4)}`
+    );
+    const csv = [header, ...rows].join('\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `unidades_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   if (loading) {
     return (
@@ -68,16 +87,23 @@ const Unidades = () => {
           <h1 className="text-2xl font-bold">Unidades</h1>
           <p className="text-muted-foreground">Catálogo de inmuebles de la copropiedad</p>
         </div>
-        {!isReadOnly && (
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={() => setCsvModalOpen(true)}>
-              <Upload className="mr-2 h-4 w-4" /> Importar CSV
+        <div className="flex gap-2">
+          {unidades.length > 0 && (
+            <Button variant="outline" onClick={exportCSV}>
+              <Download className="mr-2 h-4 w-4" /> Exportar CSV
             </Button>
-            <Button onClick={() => { setEditingUnidad(null); setModalOpen(true); }}>
-              <Plus className="mr-2 h-4 w-4" /> Nueva Unidad
-            </Button>
-          </div>
-        )}
+          )}
+          {!isReadOnly && (
+            <>
+              <Button variant="outline" onClick={() => setCsvModalOpen(true)}>
+                <Upload className="mr-2 h-4 w-4" /> Importar CSV
+              </Button>
+              <Button onClick={() => { setEditingUnidad(null); setModalOpen(true); }}>
+                <Plus className="mr-2 h-4 w-4" /> Nueva Unidad
+              </Button>
+            </>
+          )}
+        </div>
       </div>
 
       <div className="mb-4">
@@ -142,6 +168,24 @@ const Unidades = () => {
               </TableRow>
             </TableFooter>
           </Table>
+        </div>
+      )}
+
+      {unidades.length > 0 && (
+        <div className="mt-4">
+          {coeficientesOk ? (
+            <div className="flex items-center gap-2 text-green-600">
+              <CheckCircle2 className="h-5 w-5" />
+              <span className="text-sm font-medium">Suma de coeficientes: {sumaTotalCoeficientes.toFixed(4)}% ✓</span>
+            </div>
+          ) : (
+            <Alert variant="destructive" className="border-yellow-500 bg-yellow-50 text-yellow-800">
+              <AlertTriangle className="h-4 w-4 !text-yellow-600" />
+              <AlertDescription>
+                La suma de coeficientes es <strong>{sumaTotalCoeficientes.toFixed(4)}%</strong>. Debe ser <strong>100.0000%</strong>
+              </AlertDescription>
+            </Alert>
+          )}
         </div>
       )}
 
