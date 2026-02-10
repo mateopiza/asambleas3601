@@ -19,7 +19,7 @@ const Login = () => {
     e.preventDefault();
     setLoading(true);
 
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { data: authData, error } = await supabase.auth.signInWithPassword({ email, password });
 
     if (error) {
       toast({
@@ -27,6 +27,24 @@ const Login = () => {
         title: 'Error de autenticación',
         description: 'Credenciales inválidas. Intente de nuevo.',
       });
+      setLoading(false);
+      return;
+    }
+
+    // Verify user has a role assigned
+    const { data: roleData } = await supabase
+      .from('user_roles')
+      .select('role')
+      .eq('user_id', authData.user.id)
+      .maybeSingle();
+
+    if (!roleData) {
+      toast({
+        variant: 'destructive',
+        title: 'Sin acceso',
+        description: 'Tu usuario no tiene un rol asignado en el sistema. Contacta al administrador.',
+      });
+      await supabase.auth.signOut();
       setLoading(false);
       return;
     }
