@@ -1,87 +1,67 @@
 
 
-# Fase 3: Modulos Complementarios
+# Exportaciones Faltantes y Validacion de Coeficientes
 
 ## Resumen
-Implementar los 4 modulos restantes: gestion de unidades con CRUD y CSV, acreditacion QR con escaner de camara, proyeccion en vivo con Realtime, y auditoria con filtros y exportacion.
+Agregar botones de exportacion CSV en Unidades y Participantes, y validacion de negocio que verifique que la suma de coeficientes de las unidades sea igual a 100%.
 
 ---
 
-## Archivos nuevos a crear
+## 1. Exportar CSV de Unidades
 
-### 1. `src/components/unidades/UnidadFormModal.tsx`
-Modal para crear/editar unidad en tabla `unidades`:
-- codigo (texto, requerido)
-- tipo (select: apartamento, penthouse, local_comercial, parqueadero, deposito, oficina)
-- propietario_nombre, propietario_telefono, propietario_email
-- coeficiente (numerico > 0, validacion zod)
-- copropiedad_id (asignado automaticamente segun rol; select para superadmin)
-- Inserta/actualiza en `unidades`
+**Archivo**: `src/pages/admin/Unidades.tsx`
 
-### 2. `src/components/unidades/ImportarUnidadesCSVModal.tsx`
-Modal para importar unidades desde CSV:
-- Reutiliza el patron de `ImportarCSVModal` de participantes
-- Columnas esperadas: codigo, tipo, propietario_nombre, propietario_telefono, propietario_email, coeficiente
-- Valida que coeficiente > 0
-- Insert masivo en `unidades` con copropiedad_id del usuario
+Agregar un boton "Exportar CSV" junto a los botones existentes que:
+- Genera un archivo CSV con columnas: Codigo, Tipo, Propietario, Telefono, Email, Coeficiente
+- Usa los datos filtrados actualmente en pantalla (respeta la busqueda)
+- Descarga el archivo como `unidades_YYYY-MM-DD.csv`
+- Patron identico al que ya existe en `Auditoria.tsx` (Blob + createObjectURL)
 
-### 3. `src/pages/admin/QRAcreditacion.tsx`
-Pagina de acreditacion QR para una asamblea:
-- Acceso al escaner de camara usando la API nativa `navigator.mediaDevices.getUserMedia`
-- Decodificar QR usando una libreria ligera (se analizara usar `jsQR` via CDN o implementacion manual de lectura de canvas)
-- Al detectar QR: llamar `supabase.rpc('acreditar_participante', { p_asamblea_id, p_qr_token })`
-- Mostrar resultado en card: nombre del participante, unidad, quorum actualizado
-- Manejar errores: QR_INVALIDO (token no existe), YA_ACREDITADO (ya fue acreditado)
-- Sonido/vibracion de feedback al escanear
-- Input manual de token como alternativa al escaner
+## 2. Exportar CSV de Participantes
 
-### 4. `src/pages/Proyeccion.tsx`
-Pagina publica de proyeccion en vivo (SIN autenticacion):
-- Ruta: `/proyeccion/:id`
-- Suscripcion Realtime a 4 tablas: registro_votos, censo_maestro, gestion_preguntas, config_asambleas
-- Secciones:
-  - Barra de quorum animada (porcentaje de acreditados) usando `vista_dashboard_asamblea`
-  - Lista de preguntas activas con graficos de barras de resultados desde `vista_resultados_votacion`
-  - Estado actual de la asamblea con indicador visual
-- Diseno fullscreen optimizado para proyector (fuentes grandes, alto contraste)
-- Auto-refresh cuando llegan eventos Realtime
+**Archivo**: `src/components/asamblea/TabParticipantes.tsx`
 
----
+Agregar un boton "Exportar CSV" en la barra de acciones que:
+- Genera CSV con columnas: Nombre, Unidad, Coeficiente, Tipo, Estado Acreditacion, Delegado Nombre, Delegado Telefono
+- Usa los participantes filtrados
+- Descarga como `participantes_asamblea_ID_YYYY-MM-DD.csv`
 
-## Archivos existentes a modificar
+## 3. Validacion de Coeficientes = 100%
 
-### 5. `src/pages/admin/Unidades.tsx`
-Reemplazar placeholder por modulo completo:
-- Tabla con columnas: codigo, tipo, propietario_nombre, coeficiente
-- Filtrado por copropiedad_id segun rol
-- Busqueda por codigo o propietario
-- Botones: Nueva Unidad, Importar CSV, Editar (cada fila)
-- Mostrar suma total de coeficientes en footer
-- Ocultar acciones de escritura para auditor
+**Archivo**: `src/pages/admin/Unidades.tsx`
 
-### 6. `src/pages/admin/Auditoria.tsx`
-Reemplazar placeholder por modulo completo:
-- Tabla de `audit_logs` con columnas: accion, usuario_id, asamblea_id, created_at, detalle_json
-- Filtros:
-  - Por accion (select con opciones dinamicas)
-  - Por asamblea (select con lista de asambleas)
-  - Por rango de fechas (date pickers)
-- Filtrado por copropiedad_id para admin_copropiedad
-- Boton "Exportar CSV" que genera y descarga archivo
-- Paginacion (cargar en lotes de 50)
+Agregar un indicador visual debajo de la tabla:
+- Si la suma de coeficientes de TODAS las unidades (no solo las filtradas) es diferente de 100, mostrar una alerta/banner de advertencia en amarillo: "La suma de coeficientes es X.XXXX%. Debe ser 100.0000%"
+- Si es exactamente 100, mostrar un badge verde de confirmacion
+- El footer de la tabla ya muestra el total; esto agrega validacion visual
 
-### 7. `src/App.tsx`
-Agregar nuevas rutas:
-- `/admin/asamblea/:id/qr` → `QRAcreditacion` (protegida)
-- `/proyeccion/:id` → `Proyeccion` (publica, fuera de ProtectedRoute)
+**Archivo**: `src/components/unidades/UnidadFormModal.tsx`
+
+Al guardar una unidad, verificar si la suma total de coeficientes (excluyendo la unidad actual si es edicion, mas el nuevo valor) excedera 100%:
+- Si excede: mostrar advertencia (toast warning) pero permitir guardar (no bloquear, ya que puede haber razones legitimas)
+- Mensaje: "Advertencia: la suma de coeficientes sera X.XX%, superior a 100%"
 
 ---
 
 ## Detalles tecnicos
 
-- **QR Scanner**: Usar `jsQR` como dependencia npm para decodificar frames de camara en canvas. Ciclo: capturar frame → dibujar en canvas → decodificar con jsQR → si hay resultado, llamar RPC.
-- **Realtime**: Canal unico `proyeccion-{id}` con listeners en 4 tablas. Al recibir evento, refetch de datos desde views.
-- **CSV Export (Auditoria)**: Construir string CSV manualmente y descargar via `Blob` + `URL.createObjectURL`.
-- **Coeficientes**: Mostrar suma total en la pagina de unidades para validacion visual.
-- **Roles**: QR solo disponible para superadmin y admin_copropiedad. Proyeccion es publica. Auditoria filtrada por copropiedad.
+### Exportacion CSV (patron reutilizado de Auditoria)
+```text
+const exportCSV = () => {
+  const header = 'Codigo,Tipo,Propietario,...';
+  const rows = data.map(d => `"${escape(d.field)}",...`);
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  // ... download via anchor element
+};
+```
+
+### Validacion de coeficientes
+- Se calcula sobre `unidades` (sin filtro de busqueda) para reflejar el total real de la copropiedad
+- El modal recibe las unidades existentes o hace un query para calcular la suma actual antes de guardar
+- Se usa `toFixed(4)` para evitar errores de punto flotante en la comparacion
+
+### Archivos a modificar
+1. `src/pages/admin/Unidades.tsx` - Agregar boton exportar CSV + banner de validacion de coeficientes
+2. `src/components/asamblea/TabParticipantes.tsx` - Agregar boton exportar CSV
+3. `src/components/unidades/UnidadFormModal.tsx` - Agregar advertencia de coeficientes al guardar
 
