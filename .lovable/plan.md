@@ -1,67 +1,123 @@
 
 
-# Exportaciones Faltantes y Validacion de Coeficientes
+# Landing Page - Asamblea360
 
 ## Resumen
-Agregar botones de exportacion CSV en Unidades y Participantes, y validacion de negocio que verifique que la suma de coeficientes de las unidades sea igual a 100%.
+Crear la pagina principal publica de Asamblea360 como landing page comercial completa, siguiendo al pie de la letra el documento de marca (paleta, tipografia, estructura de secciones). No se toca Supabase. Es 100% frontend estatico.
 
 ---
 
-## 1. Exportar CSV de Unidades
+## Cambios de configuracion
 
-**Archivo**: `src/pages/admin/Unidades.tsx`
+### 1. index.html
+- Cambiar title a "Asamblea360 - Asambleas Digitales para Propiedad Horizontal"
+- Actualizar meta description y og:tags
+- Agregar Google Fonts: Roboto (Black 900) y Montserrat (Regular 400, Medium 500)
 
-Agregar un boton "Exportar CSV" junto a los botones existentes que:
-- Genera un archivo CSV con columnas: Codigo, Tipo, Propietario, Telefono, Email, Coeficiente
-- Usa los datos filtrados actualmente en pantalla (respeta la busqueda)
-- Descarga el archivo como `unidades_YYYY-MM-DD.csv`
-- Patron identico al que ya existe en `Auditoria.tsx` (Blob + createObjectURL)
+### 2. tailwind.config.ts
+- Agregar colores de marca como tokens custom:
+  - `a360-blue`: #1469A1
+  - `a360-deep`: #152C48
+  - `a360-green`: #59B35B
+  - `a360-gray-light`: #F5F7FA
+  - `a360-gray-mid`: #D9E2EC
+  - `a360-text`: #111827
+- Agregar font families: `roboto` y `montserrat`
 
-## 2. Exportar CSV de Participantes
+### 3. src/index.css
+- Agregar variables CSS HSL para los colores de marca (para mantener compatibilidad con el sistema existente)
 
-**Archivo**: `src/components/asamblea/TabParticipantes.tsx`
-
-Agregar un boton "Exportar CSV" en la barra de acciones que:
-- Genera CSV con columnas: Nombre, Unidad, Coeficiente, Tipo, Estado Acreditacion, Delegado Nombre, Delegado Telefono
-- Usa los participantes filtrados
-- Descarga como `participantes_asamblea_ID_YYYY-MM-DD.csv`
-
-## 3. Validacion de Coeficientes = 100%
-
-**Archivo**: `src/pages/admin/Unidades.tsx`
-
-Agregar un indicador visual debajo de la tabla:
-- Si la suma de coeficientes de TODAS las unidades (no solo las filtradas) es diferente de 100, mostrar una alerta/banner de advertencia en amarillo: "La suma de coeficientes es X.XXXX%. Debe ser 100.0000%"
-- Si es exactamente 100, mostrar un badge verde de confirmacion
-- El footer de la tabla ya muestra el total; esto agrega validacion visual
-
-**Archivo**: `src/components/unidades/UnidadFormModal.tsx`
-
-Al guardar una unidad, verificar si la suma total de coeficientes (excluyendo la unidad actual si es edicion, mas el nuevo valor) excedera 100%:
-- Si excede: mostrar advertencia (toast warning) pero permitir guardar (no bloquear, ya que puede haber razones legitimas)
-- Mensaje: "Advertencia: la suma de coeficientes sera X.XX%, superior a 100%"
+### 4. src/App.tsx
+- Cambiar ruta `/` de `Navigate to /admin` a renderizar la nueva landing page
+- Importar el nuevo componente `LandingPage`
 
 ---
 
-## Detalles tecnicos
+## Estructura de la Landing Page
 
-### Exportacion CSV (patron reutilizado de Auditoria)
-```text
-const exportCSV = () => {
-  const header = 'Codigo,Tipo,Propietario,...';
-  const rows = data.map(d => `"${escape(d.field)}",...`);
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-  // ... download via anchor element
-};
-```
+Se creara un unico archivo `src/pages/LandingPage.tsx` que contiene toda la pagina, organizada en secciones internas. Si el archivo resulta muy grande, se extraeran componentes en `src/components/landing/`.
 
-### Validacion de coeficientes
-- Se calcula sobre `unidades` (sin filtro de busqueda) para reflejar el total real de la copropiedad
-- El modal recibe las unidades existentes o hace un query para calcular la suma actual antes de guardar
-- Se usa `toFixed(4)` para evitar errores de punto flotante en la comparacion
+### Secciones (en orden):
 
-### Archivos a modificar
-1. `src/pages/admin/Unidades.tsx` - Agregar boton exportar CSV + banner de validacion de coeficientes
-2. `src/components/asamblea/TabParticipantes.tsx` - Agregar boton exportar CSV
-3. `src/components/unidades/UnidadFormModal.tsx` - Agregar advertencia de coeficientes al guardar
+**Header / Navbar**
+- Logo "Asamblea360" (texto estilizado, sin imagen externa)
+- Links de navegacion con scroll suave: Que es, Como funciona, Modalidades, Confianza, Guias
+- Boton "Acceder" que lleva a `/login`
+- Fondo: `a360-deep` (#152C48), texto blanco
+
+**3.1 Hero (Above the Fold)**
+- H1 con Roboto Black: "Asambleas digitales para Propiedad Horizontal, sin friccion ni caos"
+- Subtitulo con Montserrat Regular
+- CTA primario verde: "Agendar demo" (enlace externo o scroll)
+- CTA secundario outline azul: "Ver como funciona" (scroll a seccion)
+- Visual: flujo grafico con iconos Lucide (4 pasos: Convocatoria, Participacion, Votacion, Acta) conectados con flechas
+
+**3.2 El problema que resolvemos**
+- Fondo gris claro (#F5F7FA)
+- Grid de 5 "dolor" cards con iconos outline (Lucide)
+- Cierre con frase destacada en azul primario
+
+**3.3 Que es Asamblea360**
+- Fondo blanco
+- Tres columnas: Plataforma digital / Servicio asistido / Sistema hibrido
+- Lista de funcionalidades con checkmarks verdes
+
+**3.4 Como funciona (Paso a paso)**
+- 5 pasos numerados en timeline vertical/horizontal
+- Iconos Lucide para cada paso
+- Mensaje clave destacado al final
+
+**4. Modelos de servicio (3 cards)**
+- Fondo gris claro
+- Tres cards lado a lado:
+  - Licencia Autogestionada - CTA: "Quiero la licencia"
+  - Asamblea Integral - CTA: "Delegar mi asamblea"
+  - Hibrida - CTA: "Explorar modalidad hibrida"
+- Cada card con: titulo, para quien, incluye (lista), ventaja destacada, boton CTA verde
+
+**5. Confianza legal y trazabilidad**
+- Fondo azul profundo (#152C48), texto blanco
+- 4 items con iconos: Ley 675, Registro votos, Trazabilidad, Respaldo documental
+- Frase cierre en grande
+
+**6. Guias y educacion**
+- Fondo blanco
+- Grid de 4 cards enlazando a guias (por ahora sin destino real, `href="#"`)
+- Tipos de asamblea, Votaciones, Errores comunes, Modalidades legales
+
+**7. Integracion S360T**
+- Banner con logo textual S360T
+- Mencion de otros modulos: Automatizacion PH, Recaudo, PQR, Comunicaciones
+- Enlace a s360.tech
+
+**8. CTA final**
+- Fondo gradiente azul primario a azul profundo
+- Texto: "Cada copropiedad es distinta. La asamblea tambien deberia serlo."
+- Dos botones: "Agendar demo" (verde) y "Hablar con un asesor" (outline blanco)
+
+**Footer**
+- Fondo azul profundo
+- Logo, links rapidos, datos de contacto placeholder
+- Copyright S360T
+
+---
+
+## Archivos a crear
+1. `src/pages/LandingPage.tsx` - Pagina completa con todas las secciones
+2. `src/components/landing/LandingHeader.tsx` - Navbar con scroll suave (si se necesita separar)
+3. `src/components/landing/LandingFooter.tsx` - Footer
+
+## Archivos a modificar
+1. `index.html` - Meta tags y Google Fonts
+2. `tailwind.config.ts` - Colores y tipografias de marca
+3. `src/index.css` - Variables CSS adicionales
+4. `src/App.tsx` - Ruta `/` apunta a LandingPage
+
+## Notas tecnicas
+- Todos los textos en espanol
+- Iconografia: Lucide React (ya instalado) con estilo outline, stroke-width 2
+- Responsive: mobile-first con breakpoints sm/md/lg
+- Sin degradados en UI (segun documento), excepto el CTA final que usa gradiente sutil
+- Verde SOLO en CTAs primarios y checkmarks, nunca decorativo
+- No se toca Supabase ni se agregan dependencias nuevas
 
