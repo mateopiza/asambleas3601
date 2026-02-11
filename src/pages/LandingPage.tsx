@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { motion } from "framer-motion";
+import type { Variants } from "framer-motion";
 import {
   Mail,
   Users,
@@ -36,6 +38,27 @@ import {
   Megaphone,
   ExternalLink,
 } from "lucide-react";
+
+const easeOut: [number, number, number, number] = [0, 0, 0.2, 1];
+
+const fadeUp: Variants = {
+  hidden: { opacity: 0, y: 30 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: easeOut } },
+};
+
+const stagger: Variants = {
+  visible: { transition: { staggerChildren: 0.1 } },
+};
+
+const fadeUpChild: Variants = {
+  hidden: { opacity: 0, y: 20 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: easeOut } },
+};
+
+const scaleIn: Variants = {
+  hidden: { opacity: 0, scale: 0.9 },
+  visible: { opacity: 1, scale: 1, transition: { duration: 0.5, ease: easeOut } },
+};
 
 const LandingPage = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -110,18 +133,22 @@ const LandingPage = () => {
 
         <div className="relative mx-auto max-w-6xl">
           <div className="grid items-center gap-12 lg:grid-cols-[1.2fr_0.8fr]">
-            <div>
-              <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-a360-blue/20 bg-a360-blue/5 px-4 py-1.5">
+            <motion.div
+              initial="hidden"
+              animate="visible"
+              variants={stagger}
+            >
+              <motion.div variants={fadeUpChild} className="mb-4 inline-flex items-center gap-2 rounded-full border border-a360-blue/20 bg-a360-blue/5 px-4 py-1.5">
                 <Zap size={14} className="text-a360-blue" />
                 <span className="text-xs font-medium text-a360-blue">Plataforma líder en asambleas PH</span>
-              </div>
-              <h1 className="font-roboto text-3xl font-black leading-tight text-a360-deep sm:text-4xl lg:text-5xl">
+              </motion.div>
+              <motion.h1 variants={fadeUpChild} className="font-roboto text-3xl font-black leading-tight text-a360-deep sm:text-4xl lg:text-5xl">
                 Asambleas digitales para Propiedad Horizontal, <span className="text-a360-blue">sin fricción ni caos</span>
-              </h1>
-              <p className="mt-5 max-w-xl text-base leading-relaxed text-a360-text/70 lg:text-lg">
+              </motion.h1>
+              <motion.p variants={fadeUpChild} className="mt-5 max-w-xl text-base leading-relaxed text-a360-text/70 lg:text-lg">
                 Convoca, valida quórum, vota por coeficientes y genera actas con respaldo legal, ya sea autogestionado o con logística completa.
-              </p>
-              <div className="mt-8 flex flex-wrap gap-4">
+              </motion.p>
+              <motion.div variants={fadeUpChild} className="mt-8 flex flex-wrap gap-4">
                 <a
                   href="#cta-final"
                   className="inline-flex items-center gap-2 rounded-lg bg-a360-green px-7 py-3.5 text-sm font-medium text-white shadow-lg shadow-a360-green/25 transition-all hover:bg-a360-blue hover:shadow-a360-blue/25"
@@ -134,11 +161,16 @@ const LandingPage = () => {
                 >
                   Ver cómo funciona
                 </button>
-              </div>
-            </div>
+              </motion.div>
+            </motion.div>
 
             {/* Flow graphic */}
-            <div className="flex items-center justify-center">
+            <motion.div
+              initial="hidden"
+              animate="visible"
+              variants={stagger}
+              className="flex items-center justify-center"
+            >
               <div className="grid grid-cols-2 gap-4 sm:gap-5">
                 {[
                   { icon: Send, label: "Convocatoria", num: "01" },
@@ -146,28 +178,33 @@ const LandingPage = () => {
                   { icon: Vote, label: "Votación", num: "03" },
                   { icon: FileText, label: "Acta", num: "04" },
                 ].map((step) => (
-                  <div key={step.label} className="flex flex-col items-center gap-2 rounded-2xl border border-a360-gray-mid bg-a360-gray-light p-5 shadow-sm">
+                  <motion.div key={step.label} variants={scaleIn} className="flex flex-col items-center gap-2 rounded-2xl border border-a360-gray-mid bg-a360-gray-light p-5 shadow-sm">
                     <span className="text-[10px] font-bold tracking-widest text-a360-blue/40">{step.num}</span>
                     <step.icon size={28} className="text-a360-blue" strokeWidth={1.8} />
                     <span className="text-xs font-medium text-a360-deep">{step.label}</span>
-                  </div>
+                  </motion.div>
                 ))}
               </div>
-            </div>
+            </motion.div>
           </div>
         </div>
       </section>
 
       {/* ── El problema ── */}
       <section className="bg-a360-gray-light px-5 py-20 lg:px-8 lg:py-24">
-        <div className="mx-auto max-w-6xl">
-          <p className="text-center text-xs font-semibold uppercase tracking-widest text-a360-blue">¿Te suena familiar?</p>
-          <h2 className="mt-2 text-center font-montserrat text-2xl font-semibold text-a360-deep sm:text-3xl">
+        <motion.div
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, amount: 0.2 }}
+          variants={stagger}
+          className="mx-auto max-w-6xl"
+        >
+          <motion.p variants={fadeUpChild} className="text-center text-xs font-semibold uppercase tracking-widest text-a360-blue">¿Te suena familiar?</motion.p>
+          <motion.h2 variants={fadeUpChild} className="mt-2 text-center font-montserrat text-2xl font-semibold text-a360-deep sm:text-3xl">
             El problema que resolvemos
-          </h2>
+          </motion.h2>
 
-          {/* Horizontal scroll on mobile, 5-col on desktop — less card-heavy */}
-          <div className="mt-12 flex gap-4 overflow-x-auto pb-2 lg:grid lg:grid-cols-5 lg:overflow-visible">
+          <motion.div variants={fadeUpChild} className="mt-12 flex gap-4 overflow-x-auto pb-2 lg:grid lg:grid-cols-5 lg:overflow-visible">
             {[
               { icon: UserX, title: "Baja asistencia", desc: "Propietarios que no asisten dejan la asamblea sin quórum." },
               { icon: HelpCircle, title: "Confusión en votaciones", desc: "Votos mal contados, confusos o sin ponderación." },
@@ -181,24 +218,29 @@ const LandingPage = () => {
                 <p className="mt-1.5 text-xs leading-relaxed text-a360-text/65">{pain.desc}</p>
               </div>
             ))}
-          </div>
+          </motion.div>
 
-          <p className="mx-auto mt-10 max-w-xl text-center text-sm font-medium text-a360-blue">
+          <motion.p variants={fadeUpChild} className="mx-auto mt-10 max-w-xl text-center text-sm font-medium text-a360-blue">
             Asamblea360 elimina la improvisación y convierte la asamblea en un proceso claro, medible y confiable.
-          </p>
-        </div>
+          </motion.p>
+        </motion.div>
       </section>
 
       {/* ── Qué es ── */}
       <section id="que-es" className="bg-white px-5 py-20 lg:px-8 lg:py-24">
-        <div className="mx-auto max-w-6xl">
-          <p className="text-center text-xs font-semibold uppercase tracking-widest text-a360-blue">Nuestra solución</p>
-          <h2 className="mt-2 text-center font-montserrat text-2xl font-semibold text-a360-deep sm:text-3xl">
+        <motion.div
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, amount: 0.2 }}
+          variants={stagger}
+          className="mx-auto max-w-6xl"
+        >
+          <motion.p variants={fadeUpChild} className="text-center text-xs font-semibold uppercase tracking-widest text-a360-blue">Nuestra solución</motion.p>
+          <motion.h2 variants={fadeUpChild} className="mt-2 text-center font-montserrat text-2xl font-semibold text-a360-deep sm:text-3xl">
             Qué es Asamblea360
-          </h2>
+          </motion.h2>
 
-          {/* Horizontal layout — not identical cards */}
-          <div className="mt-12 space-y-6 lg:space-y-0 lg:grid lg:grid-cols-3 lg:gap-px lg:overflow-hidden lg:rounded-2xl lg:border lg:border-a360-gray-mid">
+          <motion.div variants={fadeUpChild} className="mt-12 space-y-6 lg:space-y-0 lg:grid lg:grid-cols-3 lg:gap-px lg:overflow-hidden lg:rounded-2xl lg:border lg:border-a360-gray-mid">
             {[
               { icon: Monitor, title: "Plataforma digital", desc: "Herramienta completa para gestionar asambleas de principio a fin." },
               { icon: Headphones, title: "Servicio asistido", desc: "Equipo humano que planifica, ejecuta y documenta tu asamblea." },
@@ -214,9 +256,9 @@ const LandingPage = () => {
                 </div>
               </div>
             ))}
-          </div>
+          </motion.div>
 
-          <div className="mt-10">
+          <motion.div variants={fadeUpChild} className="mt-10">
             <h3 className="text-center text-sm font-semibold uppercase tracking-wider text-a360-deep/60">Incluye</h3>
             <div className="mx-auto mt-5 grid max-w-3xl gap-x-8 gap-y-2.5 sm:grid-cols-2">
               {[
@@ -233,21 +275,25 @@ const LandingPage = () => {
                 </div>
               ))}
             </div>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       </section>
 
       {/* ── Cómo funciona ── */}
       <section id="como-funciona" className="bg-a360-gray-light px-5 py-20 lg:px-8 lg:py-24">
-        <div className="mx-auto max-w-6xl">
-          <p className="text-center text-xs font-semibold uppercase tracking-widest text-a360-blue">Paso a paso</p>
-          <h2 className="mt-2 text-center font-montserrat text-2xl font-semibold text-a360-deep sm:text-3xl">
+        <motion.div
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, amount: 0.2 }}
+          variants={stagger}
+          className="mx-auto max-w-6xl"
+        >
+          <motion.p variants={fadeUpChild} className="text-center text-xs font-semibold uppercase tracking-widest text-a360-blue">Paso a paso</motion.p>
+          <motion.h2 variants={fadeUpChild} className="mt-2 text-center font-montserrat text-2xl font-semibold text-a360-deep sm:text-3xl">
             Cómo funciona
-          </h2>
+          </motion.h2>
 
-          {/* Timeline — horizontal on desktop, stacked on mobile */}
-          <div className="relative mt-12">
-            {/* Desktop connector */}
+          <motion.div variants={fadeUpChild} className="relative mt-12">
             <div className="pointer-events-none absolute left-0 right-0 top-6 hidden h-px bg-a360-blue/15 lg:block" />
 
             <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-5 lg:gap-4">
@@ -257,33 +303,44 @@ const LandingPage = () => {
                 { icon: MessageSquare, num: "3", title: "Deliberas", desc: "Presencial, virtual o mixta." },
                 { icon: Vote, num: "4", title: "Votas por coeficientes", desc: "Ponderación automática y transparente." },
                 { icon: BarChart3, num: "5", title: "Generas resultados", desc: "Acta con respaldo legal." },
-              ].map((step) => (
-                <div key={step.num} className="relative flex flex-col items-center text-center">
+              ].map((step, i) => (
+                <motion.div
+                  key={step.num}
+                  variants={fadeUpChild}
+                  custom={i}
+                  className="relative flex flex-col items-center text-center"
+                >
                   <div className="relative z-10 flex h-12 w-12 items-center justify-center rounded-full bg-a360-blue font-roboto text-sm font-black text-white shadow-md">
                     {step.num}
                   </div>
                   <step.icon size={20} className="mt-4 text-a360-blue/60" strokeWidth={2} />
                   <h3 className="mt-2 text-sm font-semibold text-a360-deep">{step.title}</h3>
                   <p className="mt-1 text-xs leading-relaxed text-a360-text/60">{step.desc}</p>
-                </div>
+                </motion.div>
               ))}
             </div>
-          </div>
+          </motion.div>
 
-          <p className="mx-auto mt-12 max-w-lg rounded-lg bg-white px-5 py-3 text-center text-sm font-medium text-a360-deep shadow-sm">
+          <motion.p variants={fadeUpChild} className="mx-auto mt-12 max-w-lg rounded-lg bg-white px-5 py-3 text-center text-sm font-medium text-a360-deep shadow-sm">
             Siempre sabrás <span className="text-a360-blue">quién votó, cómo votó y con qué coeficiente</span>.
-          </p>
-        </div>
+          </motion.p>
+        </motion.div>
       </section>
 
       {/* ── Modelos de servicio ── */}
       <section id="modalidades" className="bg-white px-5 py-20 lg:px-8 lg:py-24">
-        <div className="mx-auto max-w-5xl">
-          <p className="text-center text-xs font-semibold uppercase tracking-widest text-a360-blue">Elige tu modelo</p>
-          <h2 className="mt-2 text-center font-montserrat text-2xl font-semibold text-a360-deep sm:text-3xl">
+        <motion.div
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, amount: 0.2 }}
+          variants={stagger}
+          className="mx-auto max-w-5xl"
+        >
+          <motion.p variants={fadeUpChild} className="text-center text-xs font-semibold uppercase tracking-widest text-a360-blue">Elige tu modelo</motion.p>
+          <motion.h2 variants={fadeUpChild} className="mt-2 text-center font-montserrat text-2xl font-semibold text-a360-deep sm:text-3xl">
             Modelos de servicio
-          </h2>
-          <div className="mt-12 grid gap-6 lg:grid-cols-3">
+          </motion.h2>
+          <motion.div variants={fadeUpChild} className="mt-12 grid gap-6 lg:grid-cols-3">
             {[
               {
                 title: "Licencia Autogestionada",
@@ -310,8 +367,9 @@ const LandingPage = () => {
                 featured: false,
               },
             ].map((model) => (
-              <div
+              <motion.div
                 key={model.title}
+                variants={scaleIn}
                 className={`relative flex flex-col rounded-2xl p-7 transition-all hover:-translate-y-0.5 ${
                   model.featured
                     ? "border-2 border-a360-blue bg-a360-deep text-white shadow-xl"
@@ -328,7 +386,7 @@ const LandingPage = () => {
                 <ul className="mt-5 flex-1 space-y-2.5">
                   {model.includes.map((item) => (
                     <li key={item} className={`flex items-start gap-2.5 text-sm ${model.featured ? "text-white/90" : "text-a360-text/80"}`}>
-                      <CheckCircle2 size={15} className={`mt-0.5 shrink-0 ${model.featured ? "text-a360-green" : "text-a360-green"}`} strokeWidth={2.5} />
+                      <CheckCircle2 size={15} className="mt-0.5 shrink-0 text-a360-green" strokeWidth={2.5} />
                       {item}
                     </li>
                   ))}
@@ -344,26 +402,31 @@ const LandingPage = () => {
                 >
                   {model.cta} <ArrowRight size={14} />
                 </a>
-              </div>
+              </motion.div>
             ))}
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       </section>
 
       {/* ── Confianza legal ── */}
       <section id="confianza" className="relative overflow-hidden bg-a360-deep px-5 py-20 lg:px-8 lg:py-24">
         <div className="pointer-events-none absolute -left-40 top-1/2 h-80 w-80 -translate-y-1/2 rounded-full bg-a360-blue/10 blur-3xl" />
-        <div className="relative mx-auto max-w-6xl">
-          <p className="text-center text-xs font-semibold uppercase tracking-widest text-a360-green">Respaldo total</p>
-          <h2 className="mt-2 text-center font-montserrat text-2xl font-semibold text-white sm:text-3xl">
+        <motion.div
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, amount: 0.15 }}
+          variants={stagger}
+          className="relative mx-auto max-w-6xl"
+        >
+          <motion.p variants={fadeUpChild} className="text-center text-xs font-semibold uppercase tracking-widest text-a360-green">Respaldo total</motion.p>
+          <motion.h2 variants={fadeUpChild} className="mt-2 text-center font-montserrat text-2xl font-semibold text-white sm:text-3xl">
             Cumplimiento legal y trazabilidad
-          </h2>
-          <p className="mx-auto mt-4 max-w-2xl text-center text-sm leading-relaxed text-white/70">
+          </motion.h2>
+          <motion.p variants={fadeUpChild} className="mx-auto mt-4 max-w-2xl text-center text-sm leading-relaxed text-white/70">
             Asamblea360 está diseñada para cumplir con la <strong className="text-white">Ley 675 de 2001</strong> de Propiedad Horizontal en Colombia.
-          </p>
+          </motion.p>
 
-          {/* 2x2 grid — cleaner than 4-col cards */}
-          <div className="mt-12 grid gap-px overflow-hidden rounded-2xl border border-white/10 sm:grid-cols-2">
+          <motion.div variants={fadeUpChild} className="mt-12 grid gap-px overflow-hidden rounded-2xl border border-white/10 sm:grid-cols-2">
             {[
               {
                 icon: Shield,
@@ -396,10 +459,9 @@ const LandingPage = () => {
                 </div>
               </div>
             ))}
-          </div>
+          </motion.div>
 
-          {/* Legal articles — table-like layout */}
-          <div className="mx-auto mt-12 max-w-4xl">
+          <motion.div variants={fadeUpChild} className="mx-auto mt-12 max-w-4xl">
             <h3 className="mb-6 text-center text-sm font-semibold uppercase tracking-wider text-white/50">
               Artículos de la Ley 675 que cumplimos
             </h3>
@@ -423,27 +485,32 @@ const LandingPage = () => {
                 </div>
               ))}
             </div>
-          </div>
+          </motion.div>
 
-          <p className="mt-12 text-center text-base font-medium text-white/90">
+          <motion.p variants={fadeUpChild} className="mt-12 text-center text-base font-medium text-white/90">
             Cada decisión queda registrada, verificable y respaldada por la ley.
-          </p>
-        </div>
+          </motion.p>
+        </motion.div>
       </section>
 
       {/* ── Guías ── */}
       <section id="guias" className="bg-white px-5 py-20 lg:px-8 lg:py-24">
-        <div className="mx-auto max-w-6xl">
-          <p className="text-center text-xs font-semibold uppercase tracking-widest text-a360-blue">Recursos legales</p>
-          <h2 className="mt-2 text-center font-montserrat text-2xl font-semibold text-a360-deep sm:text-3xl">
+        <motion.div
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, amount: 0.2 }}
+          variants={stagger}
+          className="mx-auto max-w-6xl"
+        >
+          <motion.p variants={fadeUpChild} className="text-center text-xs font-semibold uppercase tracking-widest text-a360-blue">Recursos legales</motion.p>
+          <motion.h2 variants={fadeUpChild} className="mt-2 text-center font-montserrat text-2xl font-semibold text-a360-deep sm:text-3xl">
             Guías prácticas sobre asambleas PH
-          </h2>
-          <p className="mx-auto mt-3 max-w-xl text-center text-sm text-a360-text/60">
+          </motion.h2>
+          <motion.p variants={fadeUpChild} className="mx-auto mt-3 max-w-xl text-center text-sm text-a360-text/60">
             Contenido educativo para administradores, consejos y propietarios.
-          </p>
+          </motion.p>
 
-          {/* 2-col layout on desktop — larger, more readable */}
-          <div className="mt-12 grid gap-5 sm:grid-cols-2">
+          <motion.div variants={fadeUpChild} className="mt-12 grid gap-5 sm:grid-cols-2">
             {[
               {
                 icon: BookOpen,
@@ -485,10 +552,9 @@ const LandingPage = () => {
                 </div>
               </a>
             ))}
-          </div>
+          </motion.div>
 
-          {/* Did you know */}
-          <div className="mx-auto mt-12 max-w-3xl rounded-xl border-l-4 border-a360-blue bg-a360-gray-light px-6 py-5">
+          <motion.div variants={fadeUpChild} className="mx-auto mt-12 max-w-3xl rounded-xl border-l-4 border-a360-blue bg-a360-gray-light px-6 py-5">
             <div className="flex items-start gap-3">
               <Scale size={18} className="mt-0.5 shrink-0 text-a360-blue" strokeWidth={2} />
               <div>
@@ -498,12 +564,18 @@ const LandingPage = () => {
                 </p>
               </div>
             </div>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       </section>
 
       {/* ── Integración S360T ── */}
-      <section className="border-y border-a360-gray-mid bg-a360-gray-light px-5 py-14 lg:px-8">
+      <motion.section
+        initial="hidden"
+        whileInView="visible"
+        viewport={{ once: true, amount: 0.3 }}
+        variants={fadeUp}
+        className="border-y border-a360-gray-mid bg-a360-gray-light px-5 py-14 lg:px-8"
+      >
         <div className="mx-auto flex max-w-6xl flex-col items-center gap-6 text-center lg:flex-row lg:text-left">
           <div className="flex-1">
             <p className="text-xs font-semibold uppercase tracking-widest text-a360-text/40">Parte del ecosistema</p>
@@ -533,16 +605,22 @@ const LandingPage = () => {
             s360.tech <ExternalLink size={13} />
           </a>
         </div>
-      </section>
+      </motion.section>
 
       {/* ── CTA final ── */}
       <section id="cta-final" className="relative overflow-hidden bg-gradient-to-br from-a360-blue to-a360-deep px-5 py-20 lg:px-8 lg:py-24">
         <div className="pointer-events-none absolute -left-20 -top-20 h-60 w-60 rounded-full bg-white/5 blur-3xl" />
-        <div className="relative mx-auto max-w-2xl text-center">
-          <h2 className="font-roboto text-2xl font-black text-white sm:text-3xl lg:text-4xl">
+        <motion.div
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, amount: 0.3 }}
+          variants={stagger}
+          className="relative mx-auto max-w-2xl text-center"
+        >
+          <motion.h2 variants={fadeUpChild} className="font-roboto text-2xl font-black text-white sm:text-3xl lg:text-4xl">
             Cada copropiedad es distinta. La asamblea también debería serlo.
-          </h2>
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
+          </motion.h2>
+          <motion.div variants={fadeUpChild} className="mt-8 flex flex-wrap items-center justify-center gap-4">
             <a
               href="#"
               className="inline-flex items-center gap-2 rounded-lg bg-a360-green px-7 py-3.5 text-sm font-medium text-white shadow-lg shadow-a360-green/30 transition-all hover:bg-green-500"
@@ -555,8 +633,8 @@ const LandingPage = () => {
             >
               Hablar con un asesor
             </a>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       </section>
 
       {/* ── Footer ── */}
