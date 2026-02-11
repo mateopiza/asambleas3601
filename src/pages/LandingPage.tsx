@@ -360,14 +360,34 @@ const LandingPage = () => {
         <div className="relative mx-auto max-w-7xl">
           <p className="text-center text-sm font-medium uppercase tracking-widest text-a360-green/70">Respaldo total</p>
           <h2 className="mt-2 text-center font-montserrat text-2xl font-medium text-white sm:text-3xl">
-            Confianza legal y trazabilidad
+            Cumplimiento legal y trazabilidad
           </h2>
+          <p className="mx-auto mt-4 max-w-2xl text-center text-sm leading-relaxed text-white/60">
+            Asamblea360 está diseñada para cumplir con la <strong className="text-white/80">Ley 675 de 2001</strong> de Propiedad Horizontal en Colombia. Cada funcionalidad responde a un requisito legal específico.
+          </p>
+
           <div className="mt-14 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
             {[
-              { icon: Shield, title: "Cumplimiento Ley 675", desc: "Marco legal colombiano de Propiedad Horizontal." },
-              { icon: ClipboardCheck, title: "Registro de votos", desc: "Cada voto queda vinculado al coeficiente correspondiente." },
-              { icon: Search, title: "Trazabilidad total", desc: "Auditoría completa de cada acción en la asamblea." },
-              { icon: FolderOpen, title: "Respaldo documental", desc: "Actas, reportes y evidencia descargable." },
+              {
+                icon: Shield,
+                title: "Ley 675 de 2001",
+                desc: "Convocatoria, quórum, votación por coeficientes y actas se ajustan a los artículos 37 a 49 de la ley de Propiedad Horizontal.",
+              },
+              {
+                icon: ClipboardCheck,
+                title: "Votación por coeficientes",
+                desc: "Cada voto se pondera automáticamente según el coeficiente de copropiedad (Art. 45), eliminando errores de cálculo manual.",
+              },
+              {
+                icon: Search,
+                title: "Trazabilidad y auditoría",
+                desc: "Registro inmutable de asistencia, poderes, votos emitidos y resultados. Todo verificable en cualquier momento.",
+              },
+              {
+                icon: FolderOpen,
+                title: "Actas con respaldo",
+                desc: "Actas generadas con fecha, hora, quórum verificado, detalle de votaciones y firmas digitales descargables.",
+              },
             ].map((item) => (
               <div key={item.title} className="rounded-xl border border-white/10 bg-white/5 p-6 text-center backdrop-blur-sm transition-all hover:bg-white/10">
                 <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-a360-green/15">
@@ -378,8 +398,60 @@ const LandingPage = () => {
               </div>
             ))}
           </div>
+
+          {/* Legal compliance details */}
+          <div className="mx-auto mt-14 max-w-4xl rounded-2xl border border-white/10 bg-white/5 p-8 backdrop-blur-sm">
+            <h3 className="text-center font-montserrat text-lg font-medium text-white">
+              ¿Por qué Asamblea360 cumple con la ley colombiana?
+            </h3>
+            <div className="mt-8 grid gap-6 sm:grid-cols-2">
+              {[
+                {
+                  article: "Art. 37–39",
+                  title: "Convocatoria válida",
+                  desc: "La plataforma envía convocatorias con la antelación legal requerida (15 días ordinaria, 2 días extraordinaria) e incluye orden del día, fecha, hora y lugar.",
+                },
+                {
+                  article: "Art. 40–41",
+                  title: "Quórum verificable",
+                  desc: "Cálculo automático de quórum deliberatorio y decisorio según coeficientes. Soporte para segunda convocatoria con quórum reducido.",
+                },
+                {
+                  article: "Art. 45",
+                  title: "Decisiones por coeficiente",
+                  desc: "Cada propietario vota con el peso de su coeficiente de copropiedad. Las mayorías simples y calificadas se calculan automáticamente.",
+                },
+                {
+                  article: "Art. 47",
+                  title: "Actas y registro",
+                  desc: "Generación automática de actas con los requisitos legales: asistentes, representación, deliberación, votaciones y resultados.",
+                },
+                {
+                  article: "Art. 50",
+                  title: "Poderes y representación",
+                  desc: "Validación de poderes otorgados por propietarios ausentes, con límites de representación según la ley.",
+                },
+                {
+                  article: "Art. 46",
+                  title: "Mayorías calificadas",
+                  desc: "Diferenciación automática entre decisiones de mayoría simple (>50%) y calificadas (70%) según el tipo de decisión.",
+                },
+              ].map((item) => (
+                <div key={item.article} className="flex gap-4">
+                  <div className="flex h-10 w-16 shrink-0 items-center justify-center rounded-lg bg-a360-blue/20">
+                    <span className="text-xs font-medium text-a360-blue">{item.article}</span>
+                  </div>
+                  <div>
+                    <h4 className="font-montserrat text-sm font-medium text-white">{item.title}</h4>
+                    <p className="mt-1 text-xs leading-relaxed text-white/50">{item.desc}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
           <p className="mt-14 text-center text-lg font-medium text-white">
-            Cada decisión queda registrada, verificable y respaldada.
+            Cada decisión queda registrada, verificable y respaldada por la ley.
           </p>
         </div>
       </section>
@@ -387,19 +459,35 @@ const LandingPage = () => {
       {/* ── Guías ── */}
       <section id="guias" className="bg-white px-4 py-20 lg:px-8 lg:py-28">
         <div className="mx-auto max-w-7xl">
-          <p className="text-center text-sm font-medium uppercase tracking-widest text-a360-blue/60">Recursos</p>
+          <p className="text-center text-sm font-medium uppercase tracking-widest text-a360-blue/60">Recursos legales</p>
           <h2 className="mt-2 text-center font-montserrat text-2xl font-medium text-a360-deep sm:text-3xl">
-            Guías y educación
+            Guías prácticas sobre asambleas PH
           </h2>
-          <p className="mt-4 text-center text-sm text-a360-text/50">
-            Guías prácticas para administradores y consejos
+          <p className="mx-auto mt-4 max-w-2xl text-center text-sm text-a360-text/50">
+            Contenido educativo para administradores, consejos y propietarios. Conoce tus derechos y obligaciones según la Ley 675.
           </p>
           <div className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {[
-              { icon: BookOpen, title: "Tipos de asamblea", desc: "Ordinaria, extraordinaria y de emergencia." },
-              { icon: ListChecks, title: "Votaciones", desc: "Mayorías, quórum y coeficientes explicados." },
-              { icon: AlertCircle, title: "Errores comunes", desc: "Lo que invalida una asamblea y cómo evitarlo." },
-              { icon: Gavel, title: "Modalidades legales", desc: "Presencial, virtual e híbrida según la ley." },
+              {
+                icon: BookOpen,
+                title: "Tipos de asamblea",
+                desc: "Diferencias entre asamblea ordinaria (anual obligatoria), extraordinaria (temas urgentes) y de emergencia. Cuándo convocar cada una según la Ley 675.",
+              },
+              {
+                icon: ListChecks,
+                title: "Quórum y votaciones",
+                desc: "Cómo se calcula el quórum deliberatorio y decisorio. Diferencia entre mayoría simple y calificada (70%). Votación por coeficientes explicada paso a paso.",
+              },
+              {
+                icon: AlertCircle,
+                title: "Errores que invalidan",
+                desc: "Convocatorias fuera de plazo, quórum mal calculado, votos sin ponderar y actas incompletas. Los errores más frecuentes que exponen decisiones a impugnación.",
+              },
+              {
+                icon: Gavel,
+                title: "Asambleas virtuales e híbridas",
+                desc: "Desde la Ley 2054 de 2020, las asambleas virtuales son válidas. Requisitos legales de plataforma, identidad y registro para sesiones no presenciales.",
+              },
             ].map((guide) => (
               <a
                 key={guide.title}
@@ -414,10 +502,25 @@ const LandingPage = () => {
                 </h3>
                 <p className="mt-2 text-sm leading-relaxed text-a360-text/60">{guide.desc}</p>
                 <span className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-a360-blue opacity-0 transition-opacity group-hover:opacity-100">
-                  Leer más <ArrowRight size={12} />
+                  Leer guía completa <ArrowRight size={12} />
                 </span>
               </a>
             ))}
+          </div>
+
+          {/* Extra legal context */}
+          <div className="mx-auto mt-14 max-w-3xl rounded-xl border border-a360-blue/20 bg-a360-blue/5 px-8 py-6">
+            <div className="flex items-start gap-4">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-a360-blue/10">
+                <Scale size={20} className="text-a360-blue" strokeWidth={2} />
+              </div>
+              <div>
+                <h3 className="font-montserrat text-base font-medium text-a360-deep">¿Sabías que…?</h3>
+                <p className="mt-2 text-sm leading-relaxed text-a360-text/60">
+                  Según el artículo 46 de la Ley 675, decisiones como reformas al reglamento, cambios en el uso de zonas comunes o imposición de cuotas extraordinarias requieren el voto favorable del <strong className="text-a360-text/80">70% de los coeficientes</strong>. Asamblea360 calcula estas mayorías automáticamente y te alerta si no se alcanza el umbral requerido.
+                </p>
+              </div>
+            </div>
           </div>
         </div>
       </section>
