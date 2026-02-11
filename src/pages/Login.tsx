@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -14,12 +15,20 @@ const Login = () => {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { authUser } = useAuth();
+
+  // Redirect when authUser is set (after AuthContext processes the session)
+  useEffect(() => {
+    if (authUser) {
+      navigate('/admin/asambleas', { replace: true });
+    }
+  }, [authUser, navigate]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
 
-    const { data: authData, error } = await supabase.auth.signInWithPassword({ email, password });
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
 
     if (error) {
       toast({
@@ -31,25 +40,10 @@ const Login = () => {
       return;
     }
 
-    // Verify user has a role assigned
-    const { data: roleData } = await supabase
-      .from('user_roles')
-      .select('role')
-      .eq('user_id', authData.user.id)
-      .maybeSingle();
-
-    if (!roleData) {
-      toast({
-        variant: 'destructive',
-        title: 'Sin acceso',
-        description: 'Tu usuario no tiene un rol asignado en el sistema. Contacta al administrador.',
-      });
-      await supabase.auth.signOut();
-      setLoading(false);
-      return;
-    }
-
-    navigate('/admin/asambleas');
+    // AuthContext's onAuthStateChange will pick up the session,
+    // fetch the role, and set authUser. The useEffect above
+    // will then navigate to /admin/asambleas.
+    // If no role is found, authUser stays null and the user remains here.
   };
 
   return (
