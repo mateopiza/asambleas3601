@@ -42,33 +42,52 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
-      setSession(session);
-      if (session?.user) {
-        const roleData = await fetchUserRole(session.user.id);
-        if (roleData) {
-          setAuthUser({ user: session.user, role: roleData.role, copropiedadId: roleData.copropiedadId });
+    let isMounted = true;
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      (_event, session) => {
+        if (!isMounted) return;
+        setSession(session);
+        if (session?.user) {
+          setTimeout(() => {
+            if (!isMounted) return;
+            fetchUserRole(session.user.id).then(roleData => {
+              if (!isMounted) return;
+              if (roleData) {
+                setAuthUser({ user: session.user, role: roleData.role, copropiedadId: roleData.copropiedadId });
+              } else {
+                setAuthUser(null);
+              }
+            });
+          }, 0);
         } else {
           setAuthUser(null);
         }
-      } else {
-        setAuthUser(null);
       }
-      setLoading(false);
-    });
+    );
 
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
-      setSession(session);
-      if (session?.user) {
-        const roleData = await fetchUserRole(session.user.id);
-        if (roleData) {
-          setAuthUser({ user: session.user, role: roleData.role, copropiedadId: roleData.copropiedadId });
+    const initializeAuth = async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!isMounted) return;
+        setSession(session);
+        if (session?.user) {
+          const roleData = await fetchUserRole(session.user.id);
+          if (isMounted && roleData) {
+            setAuthUser({ user: session.user, role: roleData.role, copropiedadId: roleData.copropiedadId });
+          }
         }
+      } finally {
+        if (isMounted) setLoading(false);
       }
-      setLoading(false);
-    });
+    };
 
-    return () => subscription.unsubscribe();
+    initializeAuth();
+
+    return () => {
+      isMounted = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   const signOut = async () => {
