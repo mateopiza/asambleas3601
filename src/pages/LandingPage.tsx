@@ -107,26 +107,34 @@ const LandingPage = () => {
       </header>
 
       {/* ── Hero ── */}
-      <section id="hero" className="bg-white px-4 py-16 lg:px-8 lg:py-24">
-        <div className="mx-auto max-w-7xl">
-          <div className="grid items-center gap-12 lg:grid-cols-2">
+      <section id="hero" className="relative overflow-hidden bg-white px-4 py-20 lg:px-8 lg:py-32">
+        {/* Decorative shapes */}
+        <div className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-a360-blue/5 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-a360-blue/5 blur-3xl" />
+
+        <div className="relative mx-auto max-w-7xl">
+          <div className="grid items-center gap-16 lg:grid-cols-2">
             <div>
-              <h1 className="font-roboto text-3xl font-black leading-tight text-a360-deep sm:text-4xl lg:text-5xl">
-                Asambleas digitales para Propiedad Horizontal, sin fricción ni caos
+              <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-a360-blue/20 bg-a360-blue/5 px-4 py-1.5">
+                <Zap size={14} className="text-a360-blue" />
+                <span className="text-xs font-medium text-a360-blue">Plataforma líder en asambleas PH</span>
+              </div>
+              <h1 className="font-roboto text-3xl font-black leading-tight text-a360-deep sm:text-4xl lg:text-5xl xl:text-[3.5rem]">
+                Asambleas digitales para Propiedad Horizontal, <span className="text-a360-blue">sin fricción ni caos</span>
               </h1>
-              <p className="mt-6 text-base leading-relaxed text-a360-text/80 lg:text-lg">
+              <p className="mt-6 text-base leading-relaxed text-a360-text/70 lg:text-lg">
                 Convoca, valida quórum, vota por coeficientes y genera actas con respaldo legal, ya sea autogestionado o con logística completa.
               </p>
-              <div className="mt-8 flex flex-wrap gap-4">
+              <div className="mt-10 flex flex-wrap gap-4">
                 <a
                   href="#cta-final"
-                  className="inline-flex items-center gap-2 rounded-lg bg-a360-green px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-a360-blue"
+                  className="inline-flex items-center gap-2 rounded-lg bg-a360-green px-7 py-3.5 text-sm font-medium text-white shadow-lg shadow-a360-green/25 transition-all hover:bg-a360-blue hover:shadow-a360-blue/25"
                 >
                   Agendar demo <ArrowRight size={16} />
                 </a>
                 <button
                   onClick={() => scrollTo("como-funciona")}
-                  className="inline-flex items-center gap-2 rounded-lg border-2 border-a360-blue px-6 py-3 text-sm font-medium text-a360-blue transition-colors hover:bg-a360-blue/5"
+                  className="inline-flex items-center gap-2 rounded-lg border-2 border-a360-blue px-7 py-3.5 text-sm font-medium text-a360-blue transition-all hover:bg-a360-blue hover:text-white"
                 >
                   Ver cómo funciona
                 </button>
@@ -135,19 +143,21 @@ const LandingPage = () => {
 
             {/* Flow graphic */}
             <div className="flex items-center justify-center">
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+              <div className="relative flex flex-col items-center gap-6 sm:flex-row sm:gap-3">
                 {[
                   { icon: Send, label: "Convocatoria" },
                   { icon: UserCheck, label: "Participación" },
                   { icon: Vote, label: "Votación" },
                   { icon: FileText, label: "Acta" },
                 ].map((step, i) => (
-                  <div key={step.label} className="flex flex-col items-center gap-2">
-                    <div className="flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-a360-blue/20 bg-a360-gray-light">
-                      <step.icon size={28} className="text-a360-blue" strokeWidth={2} />
+                  <div key={step.label} className="flex items-center gap-3">
+                    <div className="flex flex-col items-center gap-3">
+                      <div className="flex h-20 w-20 items-center justify-center rounded-2xl border border-a360-gray-mid bg-white shadow-lg shadow-a360-blue/10 transition-transform hover:scale-105">
+                        <step.icon size={32} className="text-a360-blue" strokeWidth={1.8} />
+                      </div>
+                      <span className="text-xs font-medium text-a360-text">{step.label}</span>
                     </div>
-                    <span className="text-xs font-medium text-a360-text">{step.label}</span>
-                    {i < 3 && <ChevronRight size={16} className="hidden text-a360-gray-mid sm:block absolute" style={{ display: "none" }} />}
+                    {i < 3 && <ChevronRight size={20} className="hidden shrink-0 text-a360-blue/40 sm:block" />}
                   </div>
                 ))}
               </div>
@@ -157,12 +167,13 @@ const LandingPage = () => {
       </section>
 
       {/* ── El problema ── */}
-      <section className="bg-a360-gray-light px-4 py-16 lg:px-8 lg:py-24">
+      <section className="bg-a360-gray-light px-4 py-20 lg:px-8 lg:py-28">
         <div className="mx-auto max-w-7xl">
-          <h2 className="text-center font-montserrat text-2xl font-medium text-a360-deep sm:text-3xl">
+          <p className="text-center text-sm font-medium uppercase tracking-widest text-a360-blue/60">¿Te suena familiar?</p>
+          <h2 className="mt-2 text-center font-montserrat text-2xl font-medium text-a360-deep sm:text-3xl">
             El problema que resolvemos
           </h2>
-          <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-5">
             {[
               { icon: UserX, title: "Baja asistencia", desc: "Propietarios que no asisten dejan la asamblea sin quórum." },
               { icon: HelpCircle, title: "Confusión en votaciones", desc: "Votos mal contados, confusos o sin ponderación." },
@@ -170,35 +181,42 @@ const LandingPage = () => {
               { icon: DollarSign, title: "Logística costosa", desc: "Organizar una asamblea consume tiempo y presupuesto." },
               { icon: Scale, title: "Dudas legales", desc: "Sin respaldo documental, las decisiones quedan expuestas." },
             ].map((pain) => (
-              <div key={pain.title} className="rounded-xl border border-a360-gray-mid bg-white p-6">
-                <pain.icon size={28} className="text-a360-blue" strokeWidth={2} />
+              <div key={pain.title} className="group rounded-xl border border-a360-gray-mid bg-white p-6 shadow-sm transition-all hover:-translate-y-1 hover:shadow-md">
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-a360-blue/10">
+                  <pain.icon size={24} className="text-a360-blue" strokeWidth={2} />
+                </div>
                 <h3 className="mt-4 font-montserrat text-base font-medium text-a360-deep">{pain.title}</h3>
-                <p className="mt-2 text-sm text-a360-text/70">{pain.desc}</p>
+                <p className="mt-2 text-sm leading-relaxed text-a360-text/60">{pain.desc}</p>
               </div>
             ))}
           </div>
-          <p className="mt-12 text-center text-lg font-medium text-a360-blue">
-            Asamblea360 elimina la improvisación y convierte la asamblea en un proceso claro, medible y confiable.
-          </p>
+          <div className="mx-auto mt-14 max-w-2xl rounded-xl border border-a360-blue/20 bg-a360-blue/5 px-6 py-4 text-center">
+            <p className="text-base font-medium text-a360-blue">
+              Asamblea360 elimina la improvisación y convierte la asamblea en un proceso claro, medible y confiable.
+            </p>
+          </div>
         </div>
       </section>
 
       {/* ── Qué es ── */}
-      <section id="que-es" className="bg-white px-4 py-16 lg:px-8 lg:py-24">
+      <section id="que-es" className="bg-white px-4 py-20 lg:px-8 lg:py-28">
         <div className="mx-auto max-w-7xl">
-          <h2 className="text-center font-montserrat text-2xl font-medium text-a360-deep sm:text-3xl">
+          <p className="text-center text-sm font-medium uppercase tracking-widest text-a360-blue/60">Nuestra solución</p>
+          <h2 className="mt-2 text-center font-montserrat text-2xl font-medium text-a360-deep sm:text-3xl">
             Qué es Asamblea360
           </h2>
-          <div className="mt-12 grid gap-8 lg:grid-cols-3">
+          <div className="mt-14 grid gap-8 lg:grid-cols-3">
             {[
               { icon: Monitor, title: "Plataforma digital", desc: "Herramienta completa para gestionar asambleas de principio a fin." },
               { icon: Headphones, title: "Servicio asistido", desc: "Equipo humano que planifica, ejecuta y documenta tu asamblea." },
               { icon: Shuffle, title: "Sistema híbrido", desc: "Combina autonomía con acompañamiento según tus necesidades." },
             ].map((col) => (
-              <div key={col.title} className="rounded-xl border border-a360-gray-mid p-8">
-                <col.icon size={32} className="text-a360-blue" strokeWidth={2} />
-                <h3 className="mt-4 font-montserrat text-lg font-medium text-a360-deep">{col.title}</h3>
-                <p className="mt-2 text-sm text-a360-text/70">{col.desc}</p>
+              <div key={col.title} className="group rounded-xl border border-a360-gray-mid bg-a360-gray-light p-8 shadow-sm transition-all hover:-translate-y-1 hover:shadow-md">
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-a360-blue/10 transition-colors group-hover:bg-a360-blue/20">
+                  <col.icon size={28} className="text-a360-blue" strokeWidth={2} />
+                </div>
+                <h3 className="mt-5 font-montserrat text-lg font-medium text-a360-deep">{col.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-a360-text/60">{col.desc}</p>
               </div>
             ))}
           </div>
@@ -225,12 +243,15 @@ const LandingPage = () => {
       </section>
 
       {/* ── Cómo funciona ── */}
-      <section id="como-funciona" className="bg-a360-gray-light px-4 py-16 lg:px-8 lg:py-24">
+      <section id="como-funciona" className="bg-a360-gray-light px-4 py-20 lg:px-8 lg:py-28">
         <div className="mx-auto max-w-7xl">
-          <h2 className="text-center font-montserrat text-2xl font-medium text-a360-deep sm:text-3xl">
+          <p className="text-center text-sm font-medium uppercase tracking-widest text-a360-blue/60">Paso a paso</p>
+          <h2 className="mt-2 text-center font-montserrat text-2xl font-medium text-a360-deep sm:text-3xl">
             Cómo funciona
           </h2>
-          <div className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="relative mt-14 grid gap-8 sm:grid-cols-2 lg:grid-cols-5">
+            {/* Connecting line */}
+            <div className="pointer-events-none absolute left-0 right-0 top-7 hidden h-0.5 bg-gradient-to-r from-transparent via-a360-blue/20 to-transparent lg:block" />
             {[
               { icon: Mail, num: "1", title: "Convocas la asamblea", desc: "Por correo, WhatsApp o web." },
               { icon: UserCheck, num: "2", title: "Validas asistencia", desc: "Verificación de identidad y representación." },
@@ -238,29 +259,34 @@ const LandingPage = () => {
               { icon: Vote, num: "4", title: "Votas por coeficientes", desc: "Ponderación automática y transparente." },
               { icon: BarChart3, num: "5", title: "Generas resultados y acta", desc: "Documentos con respaldo legal." },
             ].map((step) => (
-              <div key={step.num} className="flex flex-col items-center text-center">
-                <div className="flex h-14 w-14 items-center justify-center rounded-full bg-a360-blue text-white font-roboto text-lg font-black">
+              <div key={step.num} className="relative flex flex-col items-center text-center">
+                <div className="relative z-10 flex h-14 w-14 items-center justify-center rounded-full bg-a360-blue text-white font-roboto text-lg font-black shadow-lg shadow-a360-blue/25">
                   {step.num}
                 </div>
-                <step.icon size={24} className="mt-4 text-a360-blue" strokeWidth={2} />
-                <h3 className="mt-3 font-montserrat text-sm font-medium text-a360-deep">{step.title}</h3>
-                <p className="mt-1 text-xs text-a360-text/70">{step.desc}</p>
+                <div className="mt-5 flex h-12 w-12 items-center justify-center rounded-xl bg-white shadow-sm">
+                  <step.icon size={22} className="text-a360-blue" strokeWidth={2} />
+                </div>
+                <h3 className="mt-4 font-montserrat text-sm font-medium text-a360-deep">{step.title}</h3>
+                <p className="mt-1 text-xs leading-relaxed text-a360-text/60">{step.desc}</p>
               </div>
             ))}
           </div>
-          <p className="mt-12 text-center text-base font-medium text-a360-deep">
-            Siempre sabrás <span className="text-a360-blue">quién votó, cómo votó y con qué coeficiente</span>.
-          </p>
+          <div className="mx-auto mt-14 max-w-xl rounded-xl bg-white px-6 py-4 text-center shadow-sm">
+            <p className="text-base font-medium text-a360-deep">
+              Siempre sabrás <span className="text-a360-blue">quién votó, cómo votó y con qué coeficiente</span>.
+            </p>
+          </div>
         </div>
       </section>
 
       {/* ── Modelos de servicio ── */}
-      <section id="modalidades" className="bg-white px-4 py-16 lg:px-8 lg:py-24">
+      <section id="modalidades" className="bg-white px-4 py-20 lg:px-8 lg:py-28">
         <div className="mx-auto max-w-7xl">
-          <h2 className="text-center font-montserrat text-2xl font-medium text-a360-deep sm:text-3xl">
+          <p className="text-center text-sm font-medium uppercase tracking-widest text-a360-blue/60">Elige tu modelo</p>
+          <h2 className="mt-2 text-center font-montserrat text-2xl font-medium text-a360-deep sm:text-3xl">
             Modelos de servicio
           </h2>
-          <div className="mt-12 grid gap-8 lg:grid-cols-3">
+          <div className="mt-14 grid gap-8 lg:grid-cols-3">
             {[
               {
                 title: "Licencia Autogestionada",
@@ -268,6 +294,7 @@ const LandingPage = () => {
                 includes: ["Acceso a la plataforma", "Configuración inicial guiada", "Manuales y soporte básico"],
                 highlight: "Control total · Costo eficiente",
                 cta: "Quiero la licencia",
+                featured: false,
               },
               {
                 title: "Asamblea Integral",
@@ -275,6 +302,7 @@ const LandingPage = () => {
                 includes: ["Planeación completa", "Convocatoria", "Soporte en tiempo real", "Moderación técnica", "Votaciones y acta final"],
                 highlight: "Tú decides, nosotros ejecutamos todo",
                 cta: "Delegar mi asamblea",
+                featured: true,
               },
               {
                 title: "Asamblea Híbrida",
@@ -282,14 +310,27 @@ const LandingPage = () => {
                 includes: ["Plataforma completa", "Soporte en momentos críticos", "Acompañamiento parcial"],
                 highlight: "Equilibrio entre control y tranquilidad",
                 cta: "Explorar modalidad híbrida",
+                featured: false,
               },
             ].map((model) => (
-              <div key={model.title} className="flex flex-col rounded-xl border border-a360-gray-mid bg-a360-gray-light p-8">
+              <div
+                key={model.title}
+                className={`relative flex flex-col rounded-2xl p-8 transition-all hover:-translate-y-1 ${
+                  model.featured
+                    ? "border-2 border-a360-blue bg-white shadow-xl shadow-a360-blue/10"
+                    : "border border-a360-gray-mid bg-a360-gray-light shadow-sm hover:shadow-md"
+                }`}
+              >
+                {model.featured && (
+                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-a360-blue px-4 py-1 text-xs font-medium text-white">
+                    Más popular
+                  </div>
+                )}
                 <h3 className="font-montserrat text-lg font-medium text-a360-deep">{model.title}</h3>
-                <p className="mt-1 text-sm text-a360-text/60">Para: {model.audience}</p>
-                <ul className="mt-6 flex-1 space-y-2">
+                <p className="mt-1 text-sm text-a360-text/50">Para: {model.audience}</p>
+                <ul className="mt-6 flex-1 space-y-3">
                   {model.includes.map((item) => (
-                    <li key={item} className="flex items-start gap-2 text-sm text-a360-text">
+                    <li key={item} className="flex items-start gap-2.5 text-sm text-a360-text">
                       <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-a360-green" strokeWidth={2} />
                       {item}
                     </li>
@@ -298,7 +339,11 @@ const LandingPage = () => {
                 <p className="mt-6 text-sm font-medium text-a360-blue">{model.highlight}</p>
                 <a
                   href="#cta-final"
-                  className="mt-4 inline-flex items-center justify-center gap-2 rounded-lg bg-a360-green px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-a360-blue"
+                  className={`mt-4 inline-flex items-center justify-center gap-2 rounded-lg px-5 py-3.5 text-sm font-medium text-white transition-all ${
+                    model.featured
+                      ? "bg-a360-green shadow-lg shadow-a360-green/25 hover:bg-a360-blue hover:shadow-a360-blue/25"
+                      : "bg-a360-green hover:bg-a360-blue"
+                  }`}
                 >
                   {model.cta} <ArrowRight size={16} />
                 </a>
@@ -309,41 +354,47 @@ const LandingPage = () => {
       </section>
 
       {/* ── Confianza legal ── */}
-      <section id="confianza" className="bg-a360-deep px-4 py-16 lg:px-8 lg:py-24">
-        <div className="mx-auto max-w-7xl">
-          <h2 className="text-center font-montserrat text-2xl font-medium text-white sm:text-3xl">
+      <section id="confianza" className="relative overflow-hidden bg-a360-deep px-4 py-20 lg:px-8 lg:py-28">
+        <div className="pointer-events-none absolute -left-40 top-1/2 h-80 w-80 -translate-y-1/2 rounded-full bg-a360-blue/10 blur-3xl" />
+        <div className="pointer-events-none absolute -right-40 top-1/4 h-60 w-60 rounded-full bg-a360-blue/10 blur-3xl" />
+        <div className="relative mx-auto max-w-7xl">
+          <p className="text-center text-sm font-medium uppercase tracking-widest text-a360-green/70">Respaldo total</p>
+          <h2 className="mt-2 text-center font-montserrat text-2xl font-medium text-white sm:text-3xl">
             Confianza legal y trazabilidad
           </h2>
-          <div className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-14 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
             {[
               { icon: Shield, title: "Cumplimiento Ley 675", desc: "Marco legal colombiano de Propiedad Horizontal." },
               { icon: ClipboardCheck, title: "Registro de votos", desc: "Cada voto queda vinculado al coeficiente correspondiente." },
               { icon: Search, title: "Trazabilidad total", desc: "Auditoría completa de cada acción en la asamblea." },
               { icon: FolderOpen, title: "Respaldo documental", desc: "Actas, reportes y evidencia descargable." },
             ].map((item) => (
-              <div key={item.title} className="text-center">
-                <item.icon size={32} className="mx-auto text-a360-green" strokeWidth={2} />
+              <div key={item.title} className="rounded-xl border border-white/10 bg-white/5 p-6 text-center backdrop-blur-sm transition-all hover:bg-white/10">
+                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-a360-green/15">
+                  <item.icon size={28} className="text-a360-green" strokeWidth={2} />
+                </div>
                 <h3 className="mt-4 font-montserrat text-base font-medium text-white">{item.title}</h3>
-                <p className="mt-2 text-sm text-white/70">{item.desc}</p>
+                <p className="mt-2 text-sm leading-relaxed text-white/60">{item.desc}</p>
               </div>
             ))}
           </div>
-          <p className="mt-12 text-center text-lg font-medium text-white">
+          <p className="mt-14 text-center text-lg font-medium text-white">
             Cada decisión queda registrada, verificable y respaldada.
           </p>
         </div>
       </section>
 
       {/* ── Guías ── */}
-      <section id="guias" className="bg-white px-4 py-16 lg:px-8 lg:py-24">
+      <section id="guias" className="bg-white px-4 py-20 lg:px-8 lg:py-28">
         <div className="mx-auto max-w-7xl">
-          <h2 className="text-center font-montserrat text-2xl font-medium text-a360-deep sm:text-3xl">
+          <p className="text-center text-sm font-medium uppercase tracking-widest text-a360-blue/60">Recursos</p>
+          <h2 className="mt-2 text-center font-montserrat text-2xl font-medium text-a360-deep sm:text-3xl">
             Guías y educación
           </h2>
-          <p className="mt-4 text-center text-sm text-a360-text/60">
+          <p className="mt-4 text-center text-sm text-a360-text/50">
             Guías prácticas para administradores y consejos
           </p>
-          <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {[
               { icon: BookOpen, title: "Tipos de asamblea", desc: "Ordinaria, extraordinaria y de emergencia." },
               { icon: ListChecks, title: "Votaciones", desc: "Mayorías, quórum y coeficientes explicados." },
@@ -353,13 +404,18 @@ const LandingPage = () => {
               <a
                 key={guide.title}
                 href="#"
-                className="group rounded-xl border border-a360-gray-mid p-6 transition-shadow hover:shadow-md"
+                className="group rounded-xl border border-a360-gray-mid bg-a360-gray-light p-6 shadow-sm transition-all hover:-translate-y-1 hover:shadow-md"
               >
-                <guide.icon size={28} className="text-a360-blue" strokeWidth={2} />
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-a360-blue/10 transition-colors group-hover:bg-a360-blue/20">
+                  <guide.icon size={24} className="text-a360-blue" strokeWidth={2} />
+                </div>
                 <h3 className="mt-4 font-montserrat text-base font-medium text-a360-deep group-hover:text-a360-blue">
                   {guide.title}
                 </h3>
-                <p className="mt-2 text-sm text-a360-text/70">{guide.desc}</p>
+                <p className="mt-2 text-sm leading-relaxed text-a360-text/60">{guide.desc}</p>
+                <span className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-a360-blue opacity-0 transition-opacity group-hover:opacity-100">
+                  Leer más <ArrowRight size={12} />
+                </span>
               </a>
             ))}
           </div>
@@ -398,21 +454,23 @@ const LandingPage = () => {
       </section>
 
       {/* ── CTA final ── */}
-      <section id="cta-final" className="bg-gradient-to-br from-a360-blue to-a360-deep px-4 py-16 lg:px-8 lg:py-24">
-        <div className="mx-auto max-w-3xl text-center">
-          <h2 className="font-roboto text-2xl font-black text-white sm:text-3xl lg:text-4xl">
+      <section id="cta-final" className="relative overflow-hidden bg-gradient-to-br from-a360-blue to-a360-deep px-4 py-20 lg:px-8 lg:py-28">
+        <div className="pointer-events-none absolute -left-20 -top-20 h-60 w-60 rounded-full bg-white/5 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-20 -right-20 h-80 w-80 rounded-full bg-white/5 blur-3xl" />
+        <div className="relative mx-auto max-w-3xl text-center">
+          <h2 className="font-roboto text-2xl font-black text-white sm:text-3xl lg:text-4xl xl:text-5xl">
             Cada copropiedad es distinta. La asamblea también debería serlo.
           </h2>
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
+          <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
             <a
               href="#"
-              className="inline-flex items-center gap-2 rounded-lg bg-a360-green px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-green-600"
+              className="inline-flex items-center gap-2 rounded-lg bg-a360-green px-7 py-3.5 text-sm font-medium text-white shadow-lg shadow-a360-green/30 transition-all hover:bg-green-600 hover:shadow-green-600/30"
             >
               Agendar demo <ArrowRight size={16} />
             </a>
             <a
               href="#"
-              className="inline-flex items-center gap-2 rounded-lg border-2 border-white/40 px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-white/10"
+              className="inline-flex items-center gap-2 rounded-lg border-2 border-white/40 px-7 py-3.5 text-sm font-medium text-white transition-all hover:border-white hover:bg-white/10"
             >
               Hablar con un asesor
             </a>
