@@ -1,123 +1,108 @@
 
 
-# Landing Page - Asamblea360
+## Plan: Corregir Login (no navega despues de iniciar sesion) + Ajustar SEO
 
-## Resumen
-Crear la pagina principal publica de Asamblea360 como landing page comercial completa, siguiendo al pie de la letra el documento de marca (paleta, tipografia, estructura de secciones). No se toca Supabase. Es 100% frontend estatico.
+### Problema identificado
 
----
+Hay una **condicion de carrera** (race condition) en `AuthContext.tsx`. El flujo actual es:
 
-## Cambios de configuracion
+1. Usuario hace login en `Login.tsx` y se llama `navigate('/admin/asambleas')`
+2. `onAuthStateChange` se dispara pero hace `await fetchUserRole()` antes de setear `authUser`
+3. Mientras tanto, `ProtectedRoute` evalua y ve `authUser === null` (aun no termino de cargar el rol)
+4. `ProtectedRoute` redirige de vuelta a `/login`
+5. Resultado: el usuario queda atrapado sin poder entrar al panel
 
-### 1. index.html
-- Cambiar title a "Asamblea360 - Asambleas Digitales para Propiedad Horizontal"
-- Actualizar meta description y og:tags
-- Agregar Google Fonts: Roboto (Black 900) y Montserrat (Regular 400, Medium 500)
+### Solucion
 
-### 2. tailwind.config.ts
-- Agregar colores de marca como tokens custom:
-  - `a360-blue`: #1469A1
-  - `a360-deep`: #152C48
-  - `a360-green`: #59B35B
-  - `a360-gray-light`: #F5F7FA
-  - `a360-gray-mid`: #D9E2EC
-  - `a360-text`: #111827
-- Agregar font families: `roboto` y `montserrat`
+#### 1. Refactorizar `AuthContext.tsx` - Separar carga inicial de cambios en curso
 
-### 3. src/index.css
-- Agregar variables CSS HSL para los colores de marca (para mantener compatibilidad con el sistema existente)
+Aplicar el patron recomendado:
+- **Carga inicial** (`getSession`): esperar a que termine `fetchUserRole` antes de poner `loading = false`
+- **Cambios en curso** (`onAuthStateChange`): actualizar estado sin bloquear con `loading`, usar `setTimeout` de Supabase para evitar deadlocks
+- Agregar `isMounted` para evitar actualizaciones en componentes desmontados
 
-### 4. src/App.tsx
-- Cambiar ruta `/` de `Navigate to /admin` a renderizar la nueva landing page
-- Importar el nuevo componente `LandingPage`
+#### 2. Mejorar `Login.tsx` - Esperar a que AuthContext procese la sesion
 
----
+Despues de `signInWithPassword`, en lugar de navegar inmediatamente, esperar a que el `AuthContext` tenga el `authUser` cargado antes de redirigir. Alternativa: dejar que `ProtectedRoute` maneje la redireccion una vez loading sea false y authUser exista.
 
-## Estructura de la Landing Page
+#### 3. Actualizar SEO metadata en `index.html`
 
-Se creara un unico archivo `src/pages/LandingPage.tsx` que contiene toda la pagina, organizada en secciones internas. Si el archivo resulta muy grande, se extraeran componentes en `src/components/landing/`.
+Ajustar titulo, descripcion y Open Graph para reflejar el producto actual:
+- Titulo: "Asamblea360 - Asambleas Digitales para Propiedad Horizontal en Colombia"
+- Descripcion enfocada en Ley 675, validez legal, votacion por coeficientes
+- Agregar keywords relevantes (propiedad horizontal, ley 675, quorum, acta digital)
 
-### Secciones (en orden):
+### Detalle tecnico
 
-**Header / Navbar**
-- Logo "Asamblea360" (texto estilizado, sin imagen externa)
-- Links de navegacion con scroll suave: Que es, Como funciona, Modalidades, Confianza, Guias
-- Boton "Acceder" que lleva a `/login`
-- Fondo: `a360-deep` (#152C48), texto blanco
+**AuthContext.tsx** - Nuevo patron:
 
-**3.1 Hero (Above the Fold)**
-- H1 con Roboto Black: "Asambleas digitales para Propiedad Horizontal, sin friccion ni caos"
-- Subtitulo con Montserrat Regular
-- CTA primario verde: "Agendar demo" (enlace externo o scroll)
-- CTA secundario outline azul: "Ver como funciona" (scroll a seccion)
-- Visual: flujo grafico con iconos Lucide (4 pasos: Convocatoria, Participacion, Votacion, Acta) conectados con flechas
+```typescript
+useEffect(() => {
+  let isMounted = true;
 
-**3.2 El problema que resolvemos**
-- Fondo gris claro (#F5F7FA)
-- Grid de 5 "dolor" cards con iconos outline (Lucide)
-- Cierre con frase destacada en azul primario
+  // Listener para cambios POSTERIORES (no controla loading)
+  const { data: { subscription } } = supabase.auth.onAuthStateChange(
+    (_event, session) => {
+      if (!isMounted) return;
+      setSession(session);
+      if (session?.user) {
+        // Usar setTimeout para evitar deadlock con Supabase
+        setTimeout(() => {
+          if (!isMounted) return;
+          fetchUserRole(session.user.id).then(roleData => {
+            if (!isMounted) return;
+            if (roleData) {
+              setAuthUser({ user: session.user, role: roleData.role, copropiedadId: roleData.copropiedadId });
+            } else {
+              setAuthUser(null);
+            }
+          });
+        }, 0);
+      } else {
+        setAuthUser(null);
+      }
+    }
+  );
 
-**3.3 Que es Asamblea360**
-- Fondo blanco
-- Tres columnas: Plataforma digital / Servicio asistido / Sistema hibrido
-- Lista de funcionalidades con checkmarks verdes
+  // Carga INICIAL (controla loading)
+  const initializeAuth = async () => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!isMounted) return;
+      setSession(session);
+      if (session?.user) {
+        const roleData = await fetchUserRole(session.user.id);
+        if (isMounted && roleData) {
+          setAuthUser({ user: session.user, role: roleData.role, copropiedadId: roleData.copropiedadId });
+        }
+      }
+    } finally {
+      if (isMounted) setLoading(false);
+    }
+  };
 
-**3.4 Como funciona (Paso a paso)**
-- 5 pasos numerados en timeline vertical/horizontal
-- Iconos Lucide para cada paso
-- Mensaje clave destacado al final
+  initializeAuth();
 
-**4. Modelos de servicio (3 cards)**
-- Fondo gris claro
-- Tres cards lado a lado:
-  - Licencia Autogestionada - CTA: "Quiero la licencia"
-  - Asamblea Integral - CTA: "Delegar mi asamblea"
-  - Hibrida - CTA: "Explorar modalidad hibrida"
-- Cada card con: titulo, para quien, incluye (lista), ventaja destacada, boton CTA verde
+  return () => {
+    isMounted = false;
+    subscription.unsubscribe();
+  };
+}, []);
+```
 
-**5. Confianza legal y trazabilidad**
-- Fondo azul profundo (#152C48), texto blanco
-- 4 items con iconos: Ley 675, Registro votos, Trazabilidad, Respaldo documental
-- Frase cierre en grande
+**Login.tsx** - Navegar solo despues de verificar rol:
 
-**6. Guias y educacion**
-- Fondo blanco
-- Grid de 4 cards enlazando a guias (por ahora sin destino real, `href="#"`)
-- Tipos de asamblea, Votaciones, Errores comunes, Modalidades legales
+El `navigate('/admin/asambleas')` ya funciona porque `onAuthStateChange` actualizara el estado. Solo necesitamos asegurar que el login no compita con el contexto.
 
-**7. Integracion S360T**
-- Banner con logo textual S360T
-- Mencion de otros modulos: Automatizacion PH, Recaudo, PQR, Comunicaciones
-- Enlace a s360.tech
+**index.html** - SEO mejorado:
 
-**8. CTA final**
-- Fondo gradiente azul primario a azul profundo
-- Texto: "Cada copropiedad es distinta. La asamblea tambien deberia serlo."
-- Dos botones: "Agendar demo" (verde) y "Hablar con un asesor" (outline blanco)
+- Meta description con keywords: Ley 675, propiedad horizontal, Colombia, quorum, coeficientes
+- Open Graph actualizado
+- Agregar `<meta name="keywords">`
 
-**Footer**
-- Fondo azul profundo
-- Logo, links rapidos, datos de contacto placeholder
-- Copyright S360T
+### Archivos a modificar
 
----
-
-## Archivos a crear
-1. `src/pages/LandingPage.tsx` - Pagina completa con todas las secciones
-2. `src/components/landing/LandingHeader.tsx` - Navbar con scroll suave (si se necesita separar)
-3. `src/components/landing/LandingFooter.tsx` - Footer
-
-## Archivos a modificar
-1. `index.html` - Meta tags y Google Fonts
-2. `tailwind.config.ts` - Colores y tipografias de marca
-3. `src/index.css` - Variables CSS adicionales
-4. `src/App.tsx` - Ruta `/` apunta a LandingPage
-
-## Notas tecnicas
-- Todos los textos en espanol
-- Iconografia: Lucide React (ya instalado) con estilo outline, stroke-width 2
-- Responsive: mobile-first con breakpoints sm/md/lg
-- Sin degradados en UI (segun documento), excepto el CTA final que usa gradiente sutil
-- Verde SOLO en CTAs primarios y checkmarks, nunca decorativo
-- No se toca Supabase ni se agregan dependencias nuevas
+1. `src/contexts/AuthContext.tsx` - Refactorizar para eliminar race condition
+2. `src/pages/Login.tsx` - Ajuste menor para no competir con AuthContext
+3. `index.html` - Actualizar metadata SEO
 
