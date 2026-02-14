@@ -1,179 +1,190 @@
 
+# Plan de Adaptacion V5 — Analisis de Brechas e Implementacion
 
-# Plan: Adaptar el Aplicativo Web al Esquema V4
+## Estado Actual vs Requerimientos V5
 
-## Resumen del Cambio
+### Lo que YA EXISTE y se puede reutilizar
 
-La guia tecnica V4 redefine el esquema de base de datos con cambios importantes en nombres de columnas, tipos de ID (integer a UUID), estados de asamblea, y nuevas tablas. El codigo actual no coincide con este esquema nuevo.
-
----
-
-## 1. Diagnostico: Diferencias Detectadas
-
-### 1.1 Tabla `asambleas` - Columnas renombradas
-
-| Campo actual en codigo | Campo V4 real | Accion |
+| Componente | Estado actual | Adaptacion necesaria |
 |---|---|---|
-| `nombre_edificio` | `nombre_evento` | Renombrar en queries |
-| `fecha_asamblea` | `fecha_hora_inicio` | Renombrar en queries |
-| `estado_asamblea` | `estado` | Renombrar en queries |
-| `id` (integer) | `id` (uuid) | Cambiar tipos a string |
-| — | `fecha_hora_fin` | Agregar soporte |
-| — | `total_unidades` | Agregar soporte |
-| — | `quorum_minimo_pct` | Agregar soporte (critico) |
+| Login (`/login`) | Funcional con Supabase Auth | Cambiar redirect a `/dashboard` en vez de `/admin/asambleas`. Cambiar fuente de roles de `user_roles` a `get_my_profile()` RPC |
+| AuthContext | Usa tabla `user_roles` con roles `superadmin/admin_copropiedad/auditor` | **Reemplazar** por `useProfile()` + `useRole()` que usen RPC `get_my_profile()` con roles `super_admin/admin/viewer` |
+| ProtectedRoute | Guard basico (session + authUser) | Reemplazar por `RoleGuard` y `OnboardingGuard` separados |
+| AdminLayout + Sidebar | Sidebar con 6 items (Asambleas, Unidades, Delegaciones, Soporte, Historial, Auditoria) | Reestructurar: items base para todos + seccion "Sistema" solo para super_admin. Agregar nombre usuario + badge rol en header |
+| Asambleas (`/admin/asambleas`) | Listado con quorum por coeficiente | Mover a `/dashboard` o ruta equivalente |
+| AsambleaDetalle | Dashboard con 3 cards + tabs Preguntas/Participantes | Mantener, agregar tab "Votaciones" con nuevo diseno V5 |
+| TabPreguntas | Lista de preguntas con estado Borrador/Activa/Cerrada, orden, visibilidad | **Redisenar** segun Bloque D: cards con barras pill animadas, temporizador, badges pulsantes, botones Abrir/Cerrar con modales |
+| ResultadosVotacion | Barras simples de progreso | **Redisenar**: barras pill con colores SI=verde/NO=rojo/ABSTENCION=gris, porcentaje coeficiente |
+| Proyeccion (`/proyeccion/:id`) | Pantalla publica con quorum + resultados en cards | **Redisenar completamente**: fondo oscuro #0F172A, layout fullscreen, barras verticales, temporizador, pantalla de espera animada, boton fullscreen |
+| QRAcreditacion | Escaner QR funcional | Sin cambios requeridos por V5 |
+| Delegaciones | Tabla con confirmar/rechazar + audit trail | Sin cambios mayores |
+| SoporteTickets | Tabla con filtros | Sin cambios mayores |
+| HistorialConversaciones | Tabla con busqueda | Sin cambios mayores |
+| Auditoria | Tabla paginada con filtros y exportar CSV | Mover a `/super-admin/logs` con diseno mejorado: badges coloreados por accion, drawer con JSON formateado |
+| LandingPage (`/`) | Landing comercial completa | Sin cambios |
 
-### 1.2 Estados de asamblea - Valores diferentes
+### Lo que NO EXISTE y hay que crear desde cero
 
-| Estado actual | Estado V4 |
-|---|---|
-| `Registro` | `CONVOCADA` |
-| `En Sesion` | `EN_SESION` |
-| `Votacion Abierta` | (no existe, se controla por pregunta Activa) |
-| `Finalizada` | `CERRADA` |
-| — | `CANCELADA` (nuevo) |
-
-### 1.3 Tabla `participantes_asamblea` - Campos nuevos criticos
-
-Campos que el panel necesita para funcionar correctamente:
-- `codigo_acceso` (varchar 5) - codigo de acceso WhatsApp
-- `tipo_persona` (propietario/delegado)
-- `bloqueado_por_delegacion` (boolean)
-- `qr_escaneado_presencial` (boolean) - reemplaza el concepto anterior
-- `email_acreditacion`, `email_confirmado`
-- `celular_otp`, `celular_otp_expires_at`, `celular_intentos_otp`
-- `qr_invalidado`, `qr_generado`, `qr_generado_at`
-- IDs ahora son UUID, no integer
-
-### 1.4 Tabla `preguntas` - Columnas renombradas
-
-| Campo actual | Campo V4 |
-|---|---|
-| `texto_pregunta` | `texto` |
-| `orden_presentacion` | `orden` |
-| `ronda_numero` | `ronda_numero` (igual) |
-| — | `fecha_apertura` (nuevo) |
-| — | `fecha_cierre_ronda` (nuevo) |
-
-### 1.5 Tablas nuevas que el panel necesita
-
-- `delegaciones` - gestion de poderes (pantalla Delegaciones ya existe pero hay que conectarla)
-- `sesiones_activas` - lectura para el admin
-- `soporte_tickets` - pantalla nueva
-- `conversations_history` - pantalla nueva
-- `documentos_asamblea` - asociar documentos a asambleas
-- `audit_logs` - ya existe parcialmente, ajustar campos (`entidad`, `entidad_id`, `datos_json`)
-
-### 1.6 Calculo de Quorum - Cambio fundamental
-
-**Actual**: `acreditados / total_participantes * 100` (conteo simple)
-
-**V4**: `SUM(coeficiente) WHERE qr_escaneado_presencial=true / SUM(coeficiente) total * 100`
-
-Esto requiere que las queries de quorum obtengan los coeficientes desde la tabla `unidades` via el FK `unidad_id`.
+| Componente | Bloque | Descripcion |
+|---|---|---|
+| `useProfile()` hook | A | Llama `get_my_profile()` RPC, cache con React Query |
+| `useRole()` hook | A | Wrapper de useProfile con helpers (isSuperAdmin, isAdmin) |
+| `RoleGuard` | A | Guard de ruta por roles permitidos |
+| `OnboardingGuard` | A | Redirect a /onboarding si admin no ha completado onboarding |
+| Pagina `/unauthorized` | A | Pagina simple con boton volver |
+| Pagina `/onboarding` | B | Wizard 3 pasos (contrasena, perfil, copropiedad) con diseno oscuro |
+| Pagina `/super-admin/usuarios` | C | Tabla de admins con invitacion, drawer detalle, acciones |
+| Pagina `/super-admin/logs` | C | Auditoria mejorada con badges coloreados y drawer JSON |
+| Hook `usePreguntas()` | D | Query + Realtime para vista `preguntas_con_resultados` |
+| Tab "Votaciones" rediseñada | D | Cards con barras animadas, temporizador, modales abrir/cerrar |
+| Proyeccion V5 | D | Pantalla fullscreen oscura con barras verticales |
 
 ---
 
-## 2. Recomendacion: Donde hacer cada calculo
+## Plan de Implementacion (4 bloques secuenciales)
 
-### En Supabase (vistas SQL o RPCs):
-- Quorum por coeficientes: crear una vista o RPC `calcular_quorum_v4(asamblea_id)` que haga el JOIN con unidades y sume coeficientes
-- Resultados de votacion: la vista `resultados_pregunta` ya existe, solo verificar que coincida con el schema V4
-- Estado de acreditacion completo: la vista `estado_acreditacion_completo` ya existe
+### BLOQUE A — Roles y Guards de Ruta
 
-### En el frontend (Lovable):
-- Visualizacion de barras de progreso y porcentajes
-- Filtrado y busqueda de participantes
-- Logica de UI para estados del QR
-- Agrupacion de resultados para la proyeccion
+**Paso 1: Nuevos hooks**
+- Crear `src/hooks/useProfile.ts`: llama `supabase.rpc('get_my_profile')`, retorna `{ profile, loading, error }`, usa React Query con key `['profile', userId]`
+- Crear `src/hooks/useRole.ts`: usa `useProfile()`, retorna `{ rol, isSuperAdmin, isAdmin, copropiedad_id, loading }`
+
+**Paso 2: Guards**
+- Crear `src/components/guards/RoleGuard.tsx`: verifica rol en allowedRoles, redirect /unauthorized o /login
+- Crear `src/components/guards/OnboardingGuard.tsx`: super_admin pasa siempre, admin sin onboarding redirect /onboarding
+
+**Paso 3: Paginas nuevas**
+- Crear `src/pages/Unauthorized.tsx`: pagina simple con mensaje y boton volver
+
+**Paso 4: Actualizar AuthContext**
+- Reemplazar la logica de `user_roles` por `get_my_profile()` RPC
+- Cambiar tipo `AppRole` a `'super_admin' | 'admin' | 'viewer'`
+- Actualizar `AuthUser` interface para incluir `onboarding_completado`, `nombre_completo`, etc.
+
+**Paso 5: Actualizar Router (App.tsx)**
+- Reestructurar rutas:
+  - `/dashboard` con OnboardingGuard + RoleGuard(['super_admin','admin'])
+  - `/super-admin/*` con RoleGuard(['super_admin'])
+  - `/onboarding` con solo AuthGuard
+  - `/proyeccion/:id` publico sin guard
+  - `/unauthorized` pagina simple
+- Las rutas `/admin/*` existentes se mantienen bajo `/dashboard` o se reorganizan
+
+**Paso 6: Actualizar Sidebar**
+- Mostrar/ocultar seccion "Sistema" (Usuarios, Logs) segun `isSuperAdmin`
+- Header sidebar: nombre del usuario + badge rol con colores (super_admin=azul oscuro, admin=azul)
+
+### BLOQUE B — Onboarding del Admin
+
+**Paso 1: Pagina `/onboarding`**
+- Crear `src/pages/Onboarding.tsx`
+- Fondo gradiente oscuro #0F172A a #1B3A6B
+- Card central blanco, rounded-2xl, sombra xl, max-w-lg
+- Barra de progreso 3 pasos con colores (activo=azul, completado=verde, pendiente=gris)
+- Paso guardado en sessionStorage
+
+**Paso 2: Implementar los 3 pasos**
+- Paso 1 (Seguridad): cambio de contrasena con indicador de fortaleza (4 barras, criterios visuales)
+- Paso 2 (Perfil): nombre, telefono, cargo (select), guardado en estado local
+- Paso 3 (Copropiedad): nombre read-only, NIT, direccion, email, upload logo a Storage
+- Al finalizar: `supabase.rpc('complete_onboarding', {...})` + redirect a /dashboard
+
+**Dependencia**: necesita libreria `canvas-confetti` para efecto al finalizar
+
+### BLOQUE C — Panel Super Admin
+
+**Paso 1: Pagina `/super-admin/usuarios`**
+- Crear `src/pages/super-admin/Usuarios.tsx`
+- Tabla con React Query llamando `supabase.rpc('list_admins')`
+- Columnas: Avatar, Nombre, Email, Rol (badge), Copropiedad, Onboarding, Fecha, Acciones
+- Modal "Invitar Administrador": email, nombre, copropiedad (select)
+- Nota: inviteUserByEmail necesita Edge Function con Service Role Key
+- Drawer lateral para ver detalle de usuario
+
+**Paso 2: Pagina `/super-admin/logs`**
+- Crear `src/pages/super-admin/Logs.tsx` (reutilizar logica de Auditoria.tsx)
+- Mejorar con: filtro por copropiedad, badges coloreados por tipo de accion
+- Drawer lateral 400px con JSON formateado (syntax highlighting)
+- Exportar CSV con nombre `logs_asamblea360_{fecha}.csv`
+
+### BLOQUE D — Preguntas + Proyeccion
+
+**Paso 1: Hook usePreguntas**
+- Crear `src/hooks/usePreguntas.ts`
+- Query: `supabase.from('preguntas_con_resultados').select('*').eq('asamblea_id', id).order('orden')`
+- Realtime en tablas `preguntas` y `registro_votos`
+
+**Paso 2: Tab Votaciones rediseñada**
+- Reescribir `TabPreguntas.tsx` segun V5:
+  - Cards con numero + texto + badge estado (con punto pulsante para ABIERTA)
+  - Info: tipo calculo, total votos, temporizador
+  - Barras pill 8px: SI=#16A34A, NO=#DC2626, ABSTENCION=#94A3B8
+  - Texto: "N votos (XX.X%)" + "XX.XX% coef"
+  - Botones: Abrir Votacion (modal con minutos opcionales), Cerrar Votacion (modal confirmacion + RPC `cerrar_ronda_con_abstenciones`)
+  - Boton projector que abre `/proyeccion/{asambleaId}` en nueva pestaña
+
+**Paso 3: Proyeccion V5**
+- Reescribir `src/pages/Proyeccion.tsx` completamente:
+  - Pantalla de espera: fondo #0F172A, logo, texto animate-pulse
+  - Pantalla activa: layout fullscreen 3 zonas (superior 20%, centro 40%, inferior 40%)
+  - Zona superior: nombre + badge pulsante + temporizador grande
+  - Zona centro: texto pregunta grande blanco
+  - Zona inferior: 3 columnas con barras verticales (SI/NO/ABSTENCION)
+  - Boton fullscreen flotante + soporte ?fullscreen=true
 
 ---
 
-## 3. Plan de Implementacion (por fases)
-
-### Fase 1: Actualizar tipos TypeScript y mapeos de columnas
-
-**Archivo: `src/types/database.ts`**
-- Cambiar todos los `id: number` a `id: string` (UUID)
-- Renombrar interfaces para reflejar columnas V4
-- Agregar tipos para `delegaciones`, `sesiones_activas`, `soporte_tickets`
-- Actualizar el enum `EstadoAsamblea` a `'CONVOCADA' | 'EN_SESION' | 'CERRADA' | 'CANCELADA'`
-
-### Fase 2: Actualizar queries en paginas existentes
-
-**Archivos afectados:**
-- `src/pages/admin/Asambleas.tsx` - Cambiar `nombre_edificio` a `nombre_evento`, `fecha_asamblea` a `fecha_hora_inicio`, `estado_asamblea` a `estado`. Actualizar calculo de quorum para usar coeficientes.
-- `src/pages/admin/AsambleaDetalle.tsx` - Mismos cambios de columnas, agregar `quorum_minimo_pct` al dashboard.
-- `src/pages/Proyeccion.tsx` - Actualizar columnas en queries y realtime subscriptions.
-- `src/pages/admin/QRAcreditacion.tsx` - Ya usa `qr_escaneado_presencial`, verificar que los campos coincidan con V4. Actualizar `audit_logs` para usar `entidad`/`entidad_id` en lugar de los campos actuales.
-- `src/components/asamblea/TabParticipantes.tsx` - Actualizar columnas y agregar campos nuevos (tipo_persona, bloqueado_por_delegacion, etc.)
-- `src/components/asamblea/TabPreguntas.tsx` - Cambiar `texto_pregunta` a `texto`, `orden_presentacion` a `orden`.
-- `src/components/asamblea/EstadoAsambleaControl.tsx` - Actualizar transiciones de estado a CONVOCADA/EN_SESION/CERRADA/CANCELADA.
-- `src/components/asamblea/AsambleaFormModal.tsx` - Actualizar campos del formulario.
-- `src/components/asamblea/ImportarCSVModal.tsx` - Ajustar mapeo de columnas CSV.
-- `src/components/asamblea/ResultadosVotacion.tsx` - Verificar compatibilidad con vista V4.
-
-### Fase 3: Nuevas pantallas segun la guia
-
-- **Gestion de Delegaciones** (ya existe ruta `/admin/delegaciones`): Conectar con tabla `delegaciones` real. Mostrar pendientes/confirmadas/rechazadas. Boton para confirmar que bloquee al propietario.
-- **Tickets de Soporte**: Nueva pantalla para ver tickets creados por VERA.
-- **Historial de Conversaciones**: Lectura de `conversations_history` por participante.
-- **Reportes post-asamblea**: Exportar acreditados, votos, resultados a CSV.
-
-### Fase 4: Indicador de quorum mejorado
-
-- Agregar `quorum_minimo_pct` al dashboard con alerta visual cuando no se alcanza
-- Barra de progreso con marca del minimo requerido
-- Calcular quorum por coeficientes (requiere JOIN con unidades o RPC en Supabase)
-
----
-
-## 4. Prerequisitos en Supabase
-
-Antes de implementar, se necesita verificar que las tablas en Supabase ya tienen el esquema V4. Si no:
-- Crear migraciones para renombrar columnas o crear tablas faltantes
-- Crear/actualizar la vista `resultados_pregunta` con el esquema correcto
-- Crear un RPC `calcular_quorum_v4` si no existe
-
----
-
-## 5. Detalle tecnico: Ejemplo de cambio en query principal
+## Cambios en la Estructura de Archivos
 
 ```text
-// ANTES (codigo actual)
-supabase.from('asambleas').select('*')
-// Usa: nombre_edificio, fecha_asamblea, estado_asamblea, id (integer)
-
-// DESPUES (V4)
-supabase.from('asambleas').select('*')
-// Usa: nombre_evento, fecha_hora_inicio, estado, id (uuid)
-// + quorum_minimo_pct, total_unidades, fecha_hora_fin
-```
-
-```text
-// QUORUM ANTES
-porcentaje = acreditados / total * 100
-
-// QUORUM V4
-porcentaje = SUM(coeficiente WHERE qr_escaneado_presencial=true) / SUM(coeficiente total) * 100
+src/
+  hooks/
+    useProfile.ts          (NUEVO)
+    useRole.ts             (NUEVO)
+    usePreguntas.ts        (NUEVO)
+  components/
+    guards/
+      RoleGuard.tsx        (NUEVO)
+      OnboardingGuard.tsx  (NUEVO)
+    AdminLayout.tsx        (MODIFICAR sidebar)
+  contexts/
+    AuthContext.tsx         (MODIFICAR: user_roles -> get_my_profile RPC)
+  pages/
+    Onboarding.tsx         (NUEVO)
+    Unauthorized.tsx       (NUEVO)
+    Proyeccion.tsx         (REESCRIBIR)
+    Login.tsx              (MODIFICAR redirect)
+    super-admin/
+      Usuarios.tsx         (NUEVO)
+      Logs.tsx             (NUEVO)
+    admin/
+      AsambleaDetalle.tsx  (MODIFICAR)
+  types/
+    database.ts            (MODIFICAR AppRole)
+  App.tsx                  (MODIFICAR rutas)
 ```
 
 ---
 
-## 6. Orden de ejecucion recomendado
+## Riesgos y Consideraciones
 
-1. Verificar esquema real en Supabase (confirmar que las tablas V4 ya existen)
-2. Actualizar `types/database.ts` con tipos V4
-3. Actualizar paginas core (Asambleas, AsambleaDetalle, Proyeccion)
-4. Actualizar componentes de tabs (Participantes, Preguntas)
-5. Actualizar QRAcreditacion y EstadoAsambleaControl
-6. Conectar pantalla de Delegaciones
-7. Agregar pantallas nuevas (Soporte, Historial, Reportes)
+1. **Edge Function para invitaciones**: `inviteUserByEmail` necesita Service Role Key. Se debe crear una Edge Function `invite-admin`. Si no existe, el boton mostrara mensaje informativo.
+
+2. **Libreria canvas-confetti**: se necesita instalar para el efecto de celebracion en onboarding.
+
+3. **Vista `preguntas_con_resultados`**: el Bloque D asume que esta vista ya existe en Supabase con GRANT SELECT TO anon. Hay que verificar.
+
+4. **RPC `cerrar_ronda_con_abstenciones`**: el Bloque D asume que existe. Si no, la logica de cierre sera un simple UPDATE de estado.
+
+5. **Cambio de sistema de roles**: pasar de `user_roles` tabla a `user_profiles` + `get_my_profile()` RPC es un cambio fundamental que afecta toda la autenticacion. Se debe implementar primero y verificar.
 
 ---
 
-## 7. Pregunta clave para avanzar
+## Orden de Ejecucion Recomendado
 
-Antes de implementar, necesito confirmar: las tablas en Supabase ya tienen el esquema V4 descrito en la guia (con UUIDs, columnas renombradas como `nombre_evento`, `estado`, etc.)? O el esquema actual en Supabase todavia usa los nombres antiguos (`nombre_edificio`, `estado_asamblea`, etc.)?
+1. Bloque A (Roles y Guards) — base para todo lo demas
+2. Bloque B (Onboarding) — depende de A para guards
+3. Bloque C (Super Admin) — depende de A para RoleGuard
+4. Bloque D (Preguntas + Proyeccion) — independiente de B y C pero depende de A
 
-Esto determina si hay que crear migraciones SQL primero o si solo se actualiza el codigo frontend.
-
+Cada bloque se puede implementar y probar de forma independiente despues de A.
