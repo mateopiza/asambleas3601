@@ -9,7 +9,7 @@ import { Upload, Download } from 'lucide-react';
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  asambleaId: number;
+  asambleaId: string;
   onSaved: () => void;
 }
 

@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Loader2, FileText, Download, ChevronLeft, ChevronRight } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import type { AuditLog, ConfigAsamblea } from '@/types/database';
+import type { AuditLog } from '@/types/database';
 
 const PAGE_SIZE = 50;
 
@@ -20,31 +20,27 @@ const Auditoria = () => {
   const [page, setPage] = useState(0);
   const [hasMore, setHasMore] = useState(false);
 
-  // Filters
   const [filterAccion, setFilterAccion] = useState('');
   const [filterAsambleaId, setFilterAsambleaId] = useState('');
   const [filterFechaDesde, setFilterFechaDesde] = useState('');
   const [filterFechaHasta, setFilterFechaHasta] = useState('');
 
-  // Options for filters
   const [acciones, setAcciones] = useState<string[]>([]);
-  const [asambleas, setAsambleas] = useState<{ id: number; nombre: string }[]>([]);
+  const [asambleas, setAsambleas] = useState<{ id: string; nombre: string }[]>([]);
 
   useEffect(() => {
-    // Fetch distinct actions
     supabase.from('audit_logs' as any).select('accion').then(({ data }) => {
       if (data) {
         const unique = [...new Set((data as any[]).map(d => d.accion))].sort();
         setAcciones(unique);
       }
     });
-    // Fetch assemblies for filter
-    let q = supabase.from('asambleas').select('id, nombre_edificio');
+    let q = supabase.from('asambleas').select('id, nombre_evento');
     if (authUser?.role === 'admin_copropiedad' && authUser.copropiedadId) {
       q = q.eq('copropiedad_id', authUser.copropiedadId);
     }
-    q.order('fecha_asamblea', { ascending: false }).then(({ data }) => {
-      if (data) setAsambleas((data as any[]).map(a => ({ id: a.id, nombre: a.nombre_edificio })));
+    q.order('fecha_hora_inicio', { ascending: false }).then(({ data }) => {
+      if (data) setAsambleas((data as any[]).map(a => ({ id: a.id, nombre: a.nombre_evento })));
     });
   }, [authUser]);
 
@@ -60,7 +56,7 @@ const Auditoria = () => {
       query = query.eq('copropiedad_id', authUser.copropiedadId);
     }
     if (filterAccion) query = query.eq('accion', filterAccion);
-    if (filterAsambleaId) query = query.eq('asamblea_id', Number(filterAsambleaId));
+    if (filterAsambleaId) query = query.eq('asamblea_id', filterAsambleaId);
     if (filterFechaDesde) query = query.gte('created_at', new Date(filterFechaDesde).toISOString());
     if (filterFechaHasta) {
       const hasta = new Date(filterFechaHasta);
@@ -82,7 +78,7 @@ const Auditoria = () => {
   const exportCSV = () => {
     const header = 'accion,usuario_id,asamblea_id,fecha,detalle';
     const rows = logs.map(l =>
-      `"${l.accion}","${l.usuario_id || ''}","${l.asamblea_id || ''}","${l.created_at || ''}","${JSON.stringify(l.detalle_json || {}).replace(/"/g, '""')}"`
+      `"${l.accion}","${l.usuario_id || ''}","${l.asamblea_id || ''}","${l.created_at || ''}","${JSON.stringify(l.datos_json || {}).replace(/"/g, '""')}"`
     );
     const csv = [header, ...rows].join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -106,7 +102,6 @@ const Auditoria = () => {
         </Button>
       </div>
 
-      {/* Filters */}
       <div className="mb-4 flex flex-wrap gap-3">
         <Select value={filterAccion} onValueChange={v => { setFilterAccion(v === '_all' ? '' : v); setPage(0); }}>
           <SelectTrigger className="w-48"><SelectValue placeholder="Filtrar acción..." /></SelectTrigger>
@@ -119,7 +114,7 @@ const Auditoria = () => {
           <SelectTrigger className="w-48"><SelectValue placeholder="Filtrar asamblea..." /></SelectTrigger>
           <SelectContent>
             <SelectItem value="_all">Todas las asambleas</SelectItem>
-            {asambleas.map(a => <SelectItem key={a.id} value={String(a.id)}>{a.nombre}</SelectItem>)}
+            {asambleas.map(a => <SelectItem key={a.id} value={a.id}>{a.nombre}</SelectItem>)}
           </SelectContent>
         </Select>
         <div className="flex items-center gap-2">
@@ -163,7 +158,7 @@ const Auditoria = () => {
                       {l.created_at ? format(new Date(l.created_at), "dd/MM/yy HH:mm", { locale: es }) : '—'}
                     </TableCell>
                     <TableCell className="max-w-xs truncate text-xs text-muted-foreground">
-                      {l.detalle_json ? JSON.stringify(l.detalle_json) : '—'}
+                      {l.datos_json ? JSON.stringify(l.datos_json) : '—'}
                     </TableCell>
                   </TableRow>
                 ))}

@@ -11,28 +11,13 @@ import { Loader2, CheckCircle2, XCircle, History } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { toast } from 'sonner';
-import type { AuditLog } from '@/types/database';
+import type { AuditLog, Delegacion } from '@/types/database';
 
 type EstadoDelegacion = 'PENDIENTE' | 'CONFIRMADO' | 'RECHAZADO';
 type AccionDelegacion = 'CONFIRMAR' | 'RECHAZAR';
 
-type Delegacion = {
-  id: string;
-  estado: EstadoDelegacion;
-  asamblea_id: number | null;
-  propietario_participante_id?: number | null;
-  participante_propietario_id?: number | null;
-  delegado_participante_id?: number | null;
-  participante_delegado_id?: number | null;
-  notas_admin?: string | null;
-  cupo?: number | null;
-  coeficiente?: number | null;
-  created_at?: string | null;
-  updated_at?: string | null;
-};
-
 type Participante = {
-  id: number;
+  id: string;
   nombre_completo?: string | null;
   nombre_unidad?: string | null;
   cupo?: number | null;
@@ -41,15 +26,12 @@ type Participante = {
 
 const ESTADOS: EstadoDelegacion[] = ['PENDIENTE', 'CONFIRMADO', 'RECHAZADO'];
 
-const getPropietarioId = (d: Delegacion) => d.propietario_participante_id ?? d.participante_propietario_id ?? null;
-const getDelegadoId = (d: Delegacion) => d.delegado_participante_id ?? d.participante_delegado_id ?? null;
-
 export default function Delegaciones() {
   const { authUser } = useAuth();
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [delegaciones, setDelegaciones] = useState<Delegacion[]>([]);
-  const [participantesById, setParticipantesById] = useState<Record<number, Participante>>({});
+  const [participantesById, setParticipantesById] = useState<Record<string, Participante>>({});
   const [auditTrail, setAuditTrail] = useState<Record<string, AuditLog[]>>({});
 
   const [openDialog, setOpenDialog] = useState(false);
@@ -79,18 +61,18 @@ export default function Delegaciones() {
     const participanteIds = Array.from(
       new Set(
         rows
-          .flatMap((d) => [getPropietarioId(d), getDelegadoId(d)])
-          .filter((id): id is number => typeof id === 'number')
+          .flatMap((d) => [d.propietario_participante_id, d.delegado_participante_id])
+          .filter((id): id is string => typeof id === 'string')
       )
     );
 
     if (participanteIds.length > 0) {
       const { data: participantesData } = await supabase
-        .from('participantes' as never)
-        .select('id, nombre_completo, nombre_unidad, cupo, coeficiente')
+        .from('participantes_asamblea' as never)
+        .select('id, nombre_completo, nombre_unidad, coeficiente')
         .in('id', participanteIds);
 
-      const map: Record<number, Participante> = {};
+      const map: Record<string, Participante> = {};
       ((participantesData ?? []) as unknown as Participante[]).forEach((p) => {
         map[p.id] = p;
       });
@@ -108,7 +90,7 @@ export default function Delegaciones() {
 
     const grouped: Record<string, AuditLog[]> = {};
     ((logsData ?? []) as unknown as AuditLog[]).forEach((log) => {
-      const delegacionId = (log.detalle_json as any)?.delegacion_id;
+      const delegacionId = (log.datos_json as any)?.delegacion_id;
       if (!delegacionId) return;
       grouped[String(delegacionId)] = grouped[String(delegacionId)] || [];
       grouped[String(delegacionId)].push(log);
@@ -140,10 +122,11 @@ export default function Delegaciones() {
     await supabase.from('audit_logs' as never).insert({
       accion: accionAudit,
       usuario_id: authUser?.user.id ?? null,
-      participante_id: getPropietarioId(delegacion),
+      entidad: 'delegaciones',
+      entidad_id: delegacion.id,
       asamblea_id: delegacion.asamblea_id,
       copropiedad_id: authUser?.copropiedadId ?? null,
-      detalle_json: {
+      datos_json: {
         delegacion_id: delegacion.id,
         estado_anterior: delegacion.estado,
         estado_nuevo: accion === 'CONFIRMAR' ? 'CONFIRMADO' : 'RECHAZADO',
@@ -168,42 +151,27 @@ export default function Delegaciones() {
       if (updateDelegacionError) throw updateDelegacionError;
 
       if (accion === 'CONFIRMAR') {
-        const propietarioId = getPropietarioId(selected);
-        const delegadoId = getDelegadoId(selected);
+        const propietarioId = selected.propietario_participante_id;
+        const delegadoId = selected.delegado_participante_id;
 
         if (!propietarioId || !delegadoId) {
           throw new Error('La delegación no tiene participante propietario/delegado asociado.');
         }
 
         const { error: updatePropError } = await supabase
-          .from('participantes' as never)
+          .from('participantes_asamblea' as never)
           .update({ bloqueado_por_delegacion: true } as never)
           .eq('id', propietarioId);
         if (updatePropError) throw updatePropError;
 
-        const cupo = selected.cupo ?? participantesById[propietarioId]?.cupo ?? null;
         const coeficiente = selected.coeficiente ?? participantesById[propietarioId]?.coeficiente ?? null;
-
-        const { error: upsertDelegadoError } = await supabase
-          .from('participantes' as never)
-          .upsert(
-            {
-              id: delegadoId,
-              es_delegado: true,
-              cupo,
-              coeficiente,
-            } as never,
-            { onConflict: 'id' }
-          );
-
-        if (upsertDelegadoError) throw upsertDelegadoError;
 
         await registrarAuditLog('DELEGACION_CONFIRMADA', selected, {
           propietario_participante_id: propietarioId,
           delegado_participante_id: delegadoId,
           transaccion_logica: {
             propietario_actualizado: { bloqueado_por_delegacion: true },
-            delegado_actualizado: { es_delegado: true, cupo, coeficiente },
+            delegado_coeficiente: coeficiente,
           },
         });
 
@@ -223,8 +191,8 @@ export default function Delegaciones() {
   };
 
   const renderCard = (delegacion: Delegacion) => {
-    const propietario = participantesById[getPropietarioId(delegacion) ?? -1];
-    const delegado = participantesById[getDelegadoId(delegacion) ?? -1];
+    const propietario = participantesById[delegacion.propietario_participante_id ?? ''];
+    const delegado = participantesById[delegacion.delegado_participante_id ?? ''];
     const logs = auditTrail[delegacion.id] || [];
 
     return (
@@ -232,9 +200,9 @@ export default function Delegaciones() {
         <CardHeader>
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle className="text-base">Delegación #{delegacion.id}</CardTitle>
+              <CardTitle className="text-base">Delegación #{delegacion.id.slice(0, 8)}</CardTitle>
               <CardDescription>
-                Asamblea {delegacion.asamblea_id ?? '—'} • Solicitada {delegacion.created_at ? format(new Date(delegacion.created_at), 'dd/MM/yyyy HH:mm', { locale: es }) : '—'}
+                Asamblea {delegacion.asamblea_id?.slice(0, 8) ?? '—'} • Solicitada {delegacion.created_at ? format(new Date(delegacion.created_at), 'dd/MM/yyyy HH:mm', { locale: es }) : '—'}
               </CardDescription>
             </div>
             <Badge variant={delegacion.estado === 'PENDIENTE' ? 'secondary' : delegacion.estado === 'CONFIRMADO' ? 'default' : 'destructive'}>
@@ -257,7 +225,7 @@ export default function Delegaciones() {
           </div>
 
           <div className="text-sm text-muted-foreground">
-            Cupo: {delegacion.cupo ?? propietario?.cupo ?? '—'} • Coeficiente: {delegacion.coeficiente ?? propietario?.coeficiente ?? '—'}
+            Coeficiente: {delegacion.coeficiente ?? propietario?.coeficiente ?? '—'}
           </div>
 
           {delegacion.estado === 'PENDIENTE' && (
@@ -286,7 +254,7 @@ export default function Delegaciones() {
                     <p className="text-xs text-muted-foreground">
                       {log.created_at ? format(new Date(log.created_at), 'dd/MM/yyyy HH:mm:ss', { locale: es }) : '—'}
                     </p>
-                    <p className="mt-1 break-all text-xs text-muted-foreground">{JSON.stringify(log.detalle_json)}</p>
+                    <p className="mt-1 break-all text-xs text-muted-foreground">{JSON.stringify(log.datos_json)}</p>
                   </div>
                 ))}
               </div>
