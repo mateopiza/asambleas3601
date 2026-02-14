@@ -24,6 +24,7 @@ const Proyeccion = () => {
   const [dashboard, setDashboard] = useState<VistaDashboardAsamblea | null>(null);
   const [resultados, setResultados] = useState<VistaResultadoVotacion[]>([]);
   const [loading, setLoading] = useState(true);
+  const [quorumMinimo, setQuorumMinimo] = useState<number | null>(null);
 
   const fetchData = useCallback(async () => {
     if (!id) return;
@@ -49,6 +50,7 @@ const Proyeccion = () => {
         acreditados,
         porcentaje_quorum: totalCoef > 0 ? (acreditadoCoef / totalCoef) * 100 : 0,
       });
+      setQuorumMinimo(asamblea.quorum_minimo_pct ?? null);
     }
 
     const preguntasMap = new Map<string, any>();
@@ -136,9 +138,25 @@ const Proyeccion = () => {
           <span className="text-xl font-medium">Quórum (por coeficiente)</span>
           <span className="text-4xl font-bold">{quorum.toFixed(1)}%</span>
         </div>
-        <Progress value={quorum} className="h-6" />
+        <div className="relative">
+          <Progress value={quorum} className="h-6" />
+          {quorumMinimo != null && (
+            <div
+              className="absolute top-0 h-full w-1 bg-destructive z-10"
+              style={{ left: `${Math.min(quorumMinimo, 100)}%` }}
+              title={`Mínimo: ${quorumMinimo}%`}
+            />
+          )}
+        </div>
         <div className="mt-1 flex justify-between text-sm text-muted-foreground">
           <span>{dashboard?.acreditados || 0} acreditados</span>
+          {quorumMinimo != null && (
+            quorum >= quorumMinimo ? (
+              <span className="text-primary font-bold text-base">✓ Quórum alcanzado</span>
+            ) : (
+              <span className="text-destructive font-bold text-base">✗ Falta quórum (mín. {quorumMinimo}%)</span>
+            )
+          )}
           <span>{dashboard?.total_participantes || 0} total</span>
         </div>
       </div>

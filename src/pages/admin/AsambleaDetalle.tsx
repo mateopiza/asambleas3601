@@ -112,9 +112,25 @@ const AsambleaDetalle = () => {
             </CardHeader>
             <CardContent>
               <p className="text-3xl font-bold">{dashboard.porcentaje_quorum?.toFixed(1)}%</p>
-              <Progress value={dashboard.porcentaje_quorum} className="mt-2" />
-              {asamblea?.quorum_minimo_pct && (
-                <p className="text-xs text-muted-foreground mt-1">Mínimo requerido: {asamblea.quorum_minimo_pct}%</p>
+              <div className="relative mt-2">
+                <Progress value={dashboard.porcentaje_quorum} className="h-4" />
+                {asamblea?.quorum_minimo_pct != null && (
+                  <div
+                    className="absolute top-0 h-full w-0.5 bg-destructive z-10"
+                    style={{ left: `${Math.min(asamblea.quorum_minimo_pct, 100)}%` }}
+                    title={`Mínimo: ${asamblea.quorum_minimo_pct}%`}
+                  />
+                )}
+              </div>
+              {asamblea?.quorum_minimo_pct != null && (
+                <div className="flex items-center justify-between mt-1">
+                  <p className="text-xs text-muted-foreground">Mínimo requerido: {asamblea.quorum_minimo_pct}%</p>
+                  {dashboard.porcentaje_quorum >= asamblea.quorum_minimo_pct ? (
+                    <span className="text-xs font-semibold text-primary">✓ Quórum alcanzado</span>
+                  ) : (
+                    <span className="text-xs font-semibold text-destructive">✗ Sin quórum</span>
+                  )}
+                </div>
               )}
             </CardContent>
           </Card>
