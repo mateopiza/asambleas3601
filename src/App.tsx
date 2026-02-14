@@ -21,6 +21,8 @@ import Proyeccion from "@/pages/Proyeccion";
 import LandingPage from "@/pages/LandingPage";
 import Unauthorized from "@/pages/Unauthorized";
 import Onboarding from "@/pages/Onboarding";
+import SuperAdminUsuarios from "@/pages/super-admin/Usuarios";
+import SuperAdminLogs from "@/pages/super-admin/Logs";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -82,8 +84,8 @@ const App = () => (
               }
             >
               <Route index element={<Navigate to="usuarios" replace />} />
-              <Route path="usuarios" element={<div className="text-muted-foreground text-center py-20">Módulo Usuarios — Bloque C</div>} />
-              <Route path="logs" element={<div className="text-muted-foreground text-center py-20">Módulo Logs — Bloque C</div>} />
+              <Route path="usuarios" element={<SuperAdminUsuarios />} />
+              <Route path="logs" element={<SuperAdminLogs />} />
             </Route>
 
             <Route path="*" element={<NotFound />} />
