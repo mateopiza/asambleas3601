@@ -15,7 +15,7 @@ import {
   SidebarTrigger,
   SidebarInset,
 } from '@/components/ui/sidebar';
-import { Building2, CalendarDays, Home as HomeIcon, FileText, LogOut, Shield, Users2 } from 'lucide-react';
+import { Building2, CalendarDays, Home as HomeIcon, FileText, LogOut, Shield, Users2, TicketCheck, MessageSquare } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
@@ -23,6 +23,8 @@ const navItems = [
   { title: 'Asambleas', url: '/admin/asambleas', icon: CalendarDays },
   { title: 'Unidades', url: '/admin/unidades', icon: HomeIcon },
   { title: 'Delegaciones', url: '/admin/delegaciones', icon: Users2 },
+  { title: 'Soporte', url: '/admin/soporte', icon: TicketCheck },
+  { title: 'Historial', url: '/admin/historial', icon: MessageSquare },
   { title: 'Auditoría', url: '/admin/auditoria', icon: FileText },
 ];
 
