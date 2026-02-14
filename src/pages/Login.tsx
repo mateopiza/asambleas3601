@@ -20,7 +20,11 @@ const Login = () => {
   // Redirect when authUser is set (after AuthContext processes the session)
   useEffect(() => {
     if (authUser) {
-      navigate('/admin/asambleas', { replace: true });
+      if (!authUser.onboarding_completado && authUser.role !== 'super_admin') {
+        navigate('/onboarding', { replace: true });
+      } else {
+        navigate('/admin/asambleas', { replace: true });
+      }
     }
   }, [authUser, navigate]);
 

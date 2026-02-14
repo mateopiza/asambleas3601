@@ -20,6 +20,7 @@ import HistorialConversaciones from "@/pages/admin/HistorialConversaciones";
 import Proyeccion from "@/pages/Proyeccion";
 import LandingPage from "@/pages/LandingPage";
 import Unauthorized from "@/pages/Unauthorized";
+import Onboarding from "@/pages/Onboarding";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -36,6 +37,14 @@ const App = () => (
             <Route path="/" element={<LandingPage />} />
             <Route path="/unauthorized" element={<Unauthorized />} />
             <Route path="/proyeccion/:id" element={<Proyeccion />} />
+            <Route
+              path="/onboarding"
+              element={
+                <ProtectedRoute>
+                  <Onboarding />
+                </ProtectedRoute>
+              }
+            />
 
             {/* Admin routes */}
             <Route
