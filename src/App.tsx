@@ -12,6 +12,7 @@ import AsambleaDetalle from "@/pages/admin/AsambleaDetalle";
 import QRAcreditacion from "@/pages/admin/QRAcreditacion";
 import Unidades from "@/pages/admin/Unidades";
 import Auditoria from "@/pages/admin/Auditoria";
+import Delegaciones from "@/pages/admin/Delegaciones";
 import Proyeccion from "@/pages/Proyeccion";
 import LandingPage from "@/pages/LandingPage";
 import NotFound from "./pages/NotFound";
@@ -43,6 +44,7 @@ const App = () => (
               <Route path="asamblea/:id/qr" element={<QRAcreditacion />} />
               <Route path="unidades" element={<Unidades />} />
               <Route path="auditoria" element={<Auditoria />} />
+              <Route path="delegaciones" element={<Delegaciones />} />
             </Route>
             <Route path="*" element={<NotFound />} />
           </Routes>
