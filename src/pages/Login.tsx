@@ -40,14 +40,11 @@ const Login = () => {
         title: 'Error de autenticación',
         description: 'Credenciales inválidas. Intente de nuevo.',
       });
-      setLoading(false);
-      return;
     }
 
-    // AuthContext's onAuthStateChange will pick up the session,
-    // fetch the role, and set authUser. The useEffect above
-    // will then navigate to /admin/asambleas.
-    // If no role is found, authUser stays null and the user remains here.
+    // Always reset loading — AuthContext's onAuthStateChange will handle
+    // the redirect via the useEffect above once authUser is set.
+    setLoading(false);
   };
 
   return (
