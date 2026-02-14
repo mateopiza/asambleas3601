@@ -75,7 +75,7 @@ const AsambleaDetalle = () => {
             onChanged={() => fetchData()}
           />
         </div>
-        {authUser?.role !== 'auditor' && asamblea && (
+        {authUser?.role !== 'viewer' && asamblea && (
           <Button variant="outline" onClick={() => setEditModalOpen(true)}>
             <Pencil className="mr-2 h-4 w-4" /> Editar
           </Button>

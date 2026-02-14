@@ -42,7 +42,7 @@ const Asambleas = () => {
 
   const fetchAsambleas = useCallback(async () => {
     let query = supabase.from('asambleas').select('*').order('fecha_hora_inicio', { ascending: false });
-    if (authUser?.role === 'admin_copropiedad' && authUser.copropiedadId) {
+    if (authUser?.role === 'admin' && authUser.copropiedadId) {
       query = query.eq('copropiedad_id', authUser.copropiedadId);
     }
 
@@ -105,7 +105,7 @@ const Asambleas = () => {
           <h1 className="text-2xl font-bold">Asambleas</h1>
           <p className="text-muted-foreground">Gestión de asambleas de copropiedad</p>
         </div>
-        {authUser?.role !== 'auditor' && (
+        {authUser?.role !== 'viewer' && (
           <Button onClick={() => { setEditingAsamblea(null); setModalOpen(true); }}>
             <Plus className="mr-2 h-4 w-4" />
             Nueva Asamblea

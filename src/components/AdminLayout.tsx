@@ -1,5 +1,6 @@
 import { Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
+import { useRole } from '@/hooks/useRole';
 import { NavLink } from '@/components/NavLink';
 import {
   Sidebar,
@@ -15,7 +16,7 @@ import {
   SidebarTrigger,
   SidebarInset,
 } from '@/components/ui/sidebar';
-import { Building2, CalendarDays, Home as HomeIcon, FileText, LogOut, Shield, Users2, TicketCheck, MessageSquare } from 'lucide-react';
+import { Building2, CalendarDays, Home as HomeIcon, FileText, LogOut, Shield, Users2, TicketCheck, MessageSquare, Settings, ScrollText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
@@ -28,20 +29,28 @@ const navItems = [
   { title: 'Auditoría', url: '/admin/auditoria', icon: FileText },
 ];
 
-const roleLabels: Record<string, string> = {
-  superadmin: 'Super Admin',
-  admin_copropiedad: 'Admin',
-  auditor: 'Auditor',
+const superAdminItems = [
+  { title: 'Usuarios', url: '/super-admin/usuarios', icon: Settings },
+  { title: 'Logs', url: '/super-admin/logs', icon: ScrollText },
+];
+
+const roleLabels: Record<string, { label: string; className: string }> = {
+  super_admin: { label: 'Super Admin', className: 'bg-blue-900 text-blue-100' },
+  admin: { label: 'Admin', className: 'bg-blue-600 text-blue-50' },
+  viewer: { label: 'Viewer', className: 'bg-muted text-muted-foreground' },
 };
 
 export default function AdminLayout() {
   const { authUser, signOut } = useAuth();
+  const { isSuperAdmin, nombre_completo } = useRole();
   const navigate = useNavigate();
 
   const handleSignOut = async () => {
     await signOut();
     navigate('/login');
   };
+
+  const roleMeta = roleLabels[authUser?.role ?? ''] ?? { label: authUser?.role, className: '' };
 
   return (
     <SidebarProvider>
@@ -77,14 +86,41 @@ export default function AdminLayout() {
                 </SidebarMenu>
               </SidebarGroupContent>
             </SidebarGroup>
+
+            {isSuperAdmin && (
+              <SidebarGroup>
+                <SidebarGroupLabel>Sistema</SidebarGroupLabel>
+                <SidebarGroupContent>
+                  <SidebarMenu>
+                    {superAdminItems.map((item) => (
+                      <SidebarMenuItem key={item.title}>
+                        <SidebarMenuButton asChild>
+                          <NavLink
+                            to={item.url}
+                            className="hover:bg-sidebar-accent"
+                            activeClassName="bg-sidebar-accent text-sidebar-accent-foreground font-medium"
+                          >
+                            <item.icon className="mr-2 h-4 w-4" />
+                            <span>{item.title}</span>
+                          </NavLink>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    ))}
+                  </SidebarMenu>
+                </SidebarGroupContent>
+              </SidebarGroup>
+            )}
           </SidebarContent>
           <div className="mt-auto border-t p-4">
-            <div className="mb-2 flex items-center gap-2">
+            <div className="mb-1 flex items-center gap-2">
               <Shield className="h-4 w-4 text-muted-foreground" />
-              <span className="truncate text-sm">{authUser?.user.email}</span>
+              <span className="truncate text-sm font-medium">{nombre_completo || authUser?.user.email}</span>
             </div>
-            <Badge variant="secondary" className="mb-3">
-              {roleLabels[authUser?.role ?? ''] ?? authUser?.role}
+            {authUser?.user.email && nombre_completo && (
+              <p className="mb-1 truncate text-xs text-muted-foreground">{authUser.user.email}</p>
+            )}
+            <Badge className={`mb-3 ${roleMeta.className}`}>
+              {roleMeta.label}
             </Badge>
             <Button variant="ghost" size="sm" className="w-full justify-start" onClick={handleSignOut}>
               <LogOut className="mr-2 h-4 w-4" />

@@ -23,7 +23,7 @@ export default function TabParticipantes({ asambleaId, copropiedadId }: Props) {
   const [modalOpen, setModalOpen] = useState(false);
   const [csvOpen, setCsvOpen] = useState(false);
   const [editing, setEditing] = useState<CensoMaestro | null>(null);
-  const isReadOnly = authUser?.role === 'auditor';
+  const isReadOnly = authUser?.role === 'viewer';
 
   const fetchParticipantes = useCallback(async () => {
     const { data } = await supabase

@@ -43,7 +43,7 @@ export default function Delegaciones() {
     setLoading(true);
 
     let delegacionesQuery = supabase.from('delegaciones' as never).select('*').order('created_at', { ascending: false });
-    if (authUser?.role === 'admin_copropiedad' && authUser.copropiedadId) {
+    if (authUser?.role === 'admin' && authUser.copropiedadId) {
       delegacionesQuery = delegacionesQuery.eq('copropiedad_id', authUser.copropiedadId);
     }
 

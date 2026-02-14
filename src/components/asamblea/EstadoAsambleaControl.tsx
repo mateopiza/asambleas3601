@@ -34,7 +34,7 @@ export default function EstadoAsambleaControl({ asambleaId, estadoActual, onChan
   const { authUser } = useAuth();
   const [loading, setLoading] = useState(false);
 
-  if (authUser?.role === 'auditor') return null;
+  if (authUser?.role === 'viewer') return null;
 
   const currentIdx = ESTADO_FLOW.indexOf(estadoActual);
   const nextEstado = currentIdx >= 0 && currentIdx < ESTADO_FLOW.length - 1 ? ESTADO_FLOW[currentIdx + 1] : null;

@@ -79,7 +79,7 @@ export default function AsambleaFormModal({ open, onOpenChange, asamblea, onSave
   }, [open, asamblea, authUser]);
 
   useEffect(() => {
-    if (authUser?.role === 'superadmin') {
+    if (authUser?.role === 'super_admin') {
       supabase.from('copropiedades').select('*').then(({ data }) => {
         if (data) setCopropiedades(data as unknown as Copropiedad[]);
       });
@@ -185,7 +185,7 @@ export default function AsambleaFormModal({ open, onOpenChange, asamblea, onSave
               <Input type="number" min="0" max="100" step="0.01" value={form.quorum_minimo_pct} onChange={e => handleChange('quorum_minimo_pct', e.target.value)} placeholder="Ej: 51" />
             </div>
           </div>
-          {authUser?.role === 'superadmin' && (
+          {authUser?.role === 'super_admin' && (
             <div>
               <Label>Copropiedad</Label>
               <Select value={form.copropiedad_id} onValueChange={v => handleChange('copropiedad_id', v)}>
