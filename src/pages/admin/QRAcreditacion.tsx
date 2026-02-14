@@ -5,11 +5,27 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Progress } from '@/components/ui/progress';
 import { toast } from 'sonner';
-import { Camera, CameraOff, KeyboardIcon, CheckCircle, XCircle, AlertTriangle } from 'lucide-react';
+import { Camera, CameraOff, KeyboardIcon, CheckCircle, XCircle, AlertTriangle, Loader2 } from 'lucide-react';
 import jsQR from 'jsqr';
-import type { AcreditarResult } from '@/types/database';
+
+type EstadoUI = 'esperando' | 'validando' | 'aprobado' | 'ya_usado' | 'invalido' | 'anulado';
+
+type QRPayload = {
+  token: string;
+  participante_id: number;
+  ts: string | number;
+};
+
+type ParticipanteQR = {
+  id: number;
+  asamblea_id: number;
+  nombre_completo: string;
+  nombre_unidad: string | null;
+  qr_token: string | null;
+  qr_invalidado: boolean | null;
+  qr_escaneado_presencial: boolean | null;
+};
 
 const QRAcreditacion = () => {
   const { id } = useParams<{ id: string }>();
@@ -19,38 +35,163 @@ const QRAcreditacion = () => {
   const [scanning, setScanning] = useState(false);
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [manualToken, setManualToken] = useState('');
-  const [lastResult, setLastResult] = useState<AcreditarResult | null>(null);
   const [processing, setProcessing] = useState(false);
+  const [estado, setEstado] = useState<EstadoUI>('esperando');
+  const [detalleEstado, setDetalleEstado] = useState('Escanea un QR o pega el JSON del código para validar.');
+  const [pendingPayload, setPendingPayload] = useState<QRPayload | null>(null);
+  const [pendingParticipante, setPendingParticipante] = useState<ParticipanteQR | null>(null);
   const scanningRef = useRef(false);
 
-  const acreditar = useCallback(async (token: string) => {
-    if (processing || !token.trim()) return;
-    setProcessing(true);
+  const resetPendiente = () => {
+    setPendingPayload(null);
+    setPendingParticipante(null);
+  };
+
+  const parseQRPayload = (raw: string): QRPayload | null => {
     try {
-      const { data, error } = await supabase.rpc('acreditar_participante', {
-        p_asamblea_id: asambleaId,
-        p_qr_token: token.trim(),
-      });
-      if (error) {
-        toast.error('Error: ' + error.message);
-        setLastResult({ ok: false, error: 'QR_INVALIDO' });
-      } else {
-        const result = data as unknown as AcreditarResult;
-        setLastResult(result);
-        if (result.ok) {
-          toast.success(`✅ ${result.nombre} acreditado`);
-          try { navigator.vibrate?.(200); } catch {}
-        } else if (result.error === 'YA_ACREDITADO') {
-          toast.warning('Ya fue acreditado previamente');
-        } else {
-          toast.error('QR inválido');
-        }
+      const parsed = JSON.parse(raw) as Partial<QRPayload>;
+      if (
+        typeof parsed?.token !== 'string' ||
+        (typeof parsed?.participante_id !== 'number' && typeof parsed?.participante_id !== 'string') ||
+        (typeof parsed?.ts !== 'string' && typeof parsed?.ts !== 'number')
+      ) {
+        return null;
       }
+
+      const participante_id = Number(parsed.participante_id);
+      if (!Number.isFinite(participante_id) || participante_id <= 0) {
+        return null;
+      }
+
+      return {
+        token: parsed.token,
+        participante_id,
+        ts: parsed.ts,
+      };
     } catch {
-      toast.error('Error de conexión');
+      return null;
     }
+  };
+
+  const validarQR = useCallback(async (rawQR: string) => {
+    if (processing || !rawQR.trim()) return;
+
+    resetPendiente();
+    setProcessing(true);
+    setEstado('validando');
+    setDetalleEstado('Validando estructura del QR y participante...');
+
+    const payload = parseQRPayload(rawQR.trim());
+    if (!payload) {
+      setEstado('invalido');
+      setDetalleEstado('El QR no tiene un JSON válido con token, participante_id y ts.');
+      toast.error('QR inválido: formato JSON incorrecto');
+      setProcessing(false);
+      return;
+    }
+
+    const { data, error } = await supabase
+      .from('participantes_asamblea' as any)
+      .select('id, asamblea_id, nombre_completo, nombre_unidad, qr_token, qr_invalidado, qr_escaneado_presencial')
+      .eq('id', payload.participante_id)
+      .maybeSingle();
+
+    if (error || !data) {
+      setEstado('invalido');
+      setDetalleEstado('No se encontró participante para el ID del QR.');
+      toast.error(error ? `Error al consultar participante: ${error.message}` : 'Participante no encontrado');
+      setProcessing(false);
+      return;
+    }
+
+    const participante = data as ParticipanteQR;
+
+    if (participante.asamblea_id !== asambleaId || participante.qr_token !== payload.token) {
+      setEstado('invalido');
+      setDetalleEstado('El token del QR no coincide con el participante o con esta asamblea.');
+      toast.error('QR inválido');
+      setProcessing(false);
+      return;
+    }
+
+    if (participante.qr_invalidado === true) {
+      setEstado('anulado');
+      setDetalleEstado('Este QR fue invalidado previamente y no se puede acreditar.');
+      toast.warning('QR anulado');
+      setProcessing(false);
+      return;
+    }
+
+    if (participante.qr_escaneado_presencial === true) {
+      setEstado('ya_usado');
+      setDetalleEstado('Este participante ya fue escaneado presencialmente.');
+      toast.warning('Este QR ya fue usado');
+      setProcessing(false);
+      return;
+    }
+
+    setPendingPayload(payload);
+    setPendingParticipante(participante);
+    setEstado('esperando');
+    setDetalleEstado('Validación completada. Confirma para marcar el QR como escaneado presencial.');
+    toast.success('QR válido. Pendiente confirmación de admin.');
     setProcessing(false);
   }, [asambleaId, processing]);
+
+  const confirmarAcreditacion = async () => {
+    if (!pendingParticipante || !pendingPayload || processing) return;
+
+    setProcessing(true);
+    setEstado('validando');
+    setDetalleEstado('Aplicando acreditación presencial y registrando auditoría...');
+
+    const { data: updateData, error: updateError } = await supabase
+      .from('participantes_asamblea' as any)
+      .update({ qr_escaneado_presencial: true })
+      .eq('id', pendingParticipante.id)
+      .eq('qr_invalidado', false)
+      .eq('qr_escaneado_presencial', false)
+      .select('id')
+      .maybeSingle();
+
+    if (updateError || !updateData) {
+      setEstado('invalido');
+      setDetalleEstado('No se pudo actualizar el estado del QR. Intenta validar nuevamente.');
+      toast.error(updateError ? `Error actualizando acreditación: ${updateError.message}` : 'No fue posible acreditar');
+      resetPendiente();
+      setProcessing(false);
+      return;
+    }
+
+    const auditPayload = {
+      token: pendingPayload.token,
+      participante_id: pendingPayload.participante_id,
+      ts: pendingPayload.ts,
+      origen: 'acreditacion_qr_admin',
+    };
+
+    const { error: auditError } = await supabase
+      .from('audit_logs' as any)
+      .insert({
+        accion: 'QR_ESCANEADO',
+        entidad: 'participantes_asamblea',
+        entidad_id: pendingParticipante.id,
+        asamblea_id: pendingParticipante.asamblea_id,
+        datos_json: auditPayload,
+      });
+
+    if (auditError) {
+      toast.warning(`Acreditado, pero no se pudo registrar auditoría: ${auditError.message}`);
+    }
+
+    setEstado('aprobado');
+    setDetalleEstado('Participante acreditado presencialmente y QR marcado como escaneado.');
+    toast.success(`✅ ${pendingParticipante.nombre_completo} acreditado presencialmente`);
+    try { navigator.vibrate?.(200); } catch {}
+
+    resetPendiente();
+    setProcessing(false);
+  };
 
   const startCamera = async () => {
     try {
@@ -92,8 +233,7 @@ const QRAcreditacion = () => {
           const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
           const code = jsQR(imageData.data, imageData.width, imageData.height);
           if (code?.data) {
-            acreditar(code.data);
-            // Pause scanning briefly after detection
+            validarQR(code.data);
             scanningRef.current = false;
             setTimeout(() => { scanningRef.current = true; }, 3000);
           }
@@ -103,14 +243,47 @@ const QRAcreditacion = () => {
     };
     animId = requestAnimationFrame(scan);
     return () => cancelAnimationFrame(animId);
-  }, [scanning, acreditar]);
+  }, [scanning, validarQR]);
 
   useEffect(() => {
     return () => {
       scanningRef.current = false;
       stream?.getTracks().forEach(t => t.stop());
     };
-  }, []);
+  }, [stream]);
+
+  const estadoConfig: Record<EstadoUI, { label: string; className: string; icon: JSX.Element }> = {
+    esperando: {
+      label: 'Esperando',
+      className: 'bg-slate-100 text-slate-700',
+      icon: <AlertTriangle className="h-4 w-4" />,
+    },
+    validando: {
+      label: 'Validando',
+      className: 'bg-blue-100 text-blue-700',
+      icon: <Loader2 className="h-4 w-4 animate-spin" />,
+    },
+    aprobado: {
+      label: 'Aprobado',
+      className: 'bg-green-100 text-green-700',
+      icon: <CheckCircle className="h-4 w-4" />,
+    },
+    ya_usado: {
+      label: 'Ya usado',
+      className: 'bg-amber-100 text-amber-700',
+      icon: <AlertTriangle className="h-4 w-4" />,
+    },
+    invalido: {
+      label: 'Inválido',
+      className: 'bg-red-100 text-red-700',
+      icon: <XCircle className="h-4 w-4" />,
+    },
+    anulado: {
+      label: 'Anulado',
+      className: 'bg-purple-100 text-purple-700',
+      icon: <XCircle className="h-4 w-4" />,
+    },
+  };
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
@@ -119,7 +292,6 @@ const QRAcreditacion = () => {
         <p className="text-muted-foreground">Asamblea #{asambleaId}</p>
       </div>
 
-      {/* Camera Section */}
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-lg flex items-center gap-2">
@@ -142,7 +314,6 @@ const QRAcreditacion = () => {
         </CardContent>
       </Card>
 
-      {/* Manual Input */}
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-lg flex items-center gap-2">
@@ -152,56 +323,62 @@ const QRAcreditacion = () => {
         <CardContent>
           <div className="flex gap-2">
             <Input
-              placeholder="Token QR..."
+              placeholder='JSON QR: {"token":"...","participante_id":123,"ts":"..."}'
               value={manualToken}
               onChange={e => setManualToken(e.target.value)}
-              onKeyDown={e => { if (e.key === 'Enter') { acreditar(manualToken); setManualToken(''); } }}
+              onKeyDown={e => { if (e.key === 'Enter') { validarQR(manualToken); setManualToken(''); } }}
             />
             <Button
-              onClick={() => { acreditar(manualToken); setManualToken(''); }}
+              onClick={() => { validarQR(manualToken); setManualToken(''); }}
               disabled={processing || !manualToken.trim()}
             >
-              Acreditar
+              Validar
             </Button>
           </div>
         </CardContent>
       </Card>
 
-      {/* Result */}
-      {lastResult && (
-        <Card className={lastResult.ok ? 'border-green-500' : lastResult.error === 'YA_ACREDITADO' ? 'border-yellow-500' : 'border-destructive'}>
-          <CardContent className="pt-6">
-            {lastResult.ok ? (
-              <div className="flex items-start gap-4">
-                <CheckCircle className="h-8 w-8 text-green-500 shrink-0" />
-                <div className="space-y-2">
-                  <p className="text-lg font-bold">{lastResult.nombre}</p>
-                  <p className="text-muted-foreground">Unidad: {lastResult.unidad}</p>
-                  {lastResult.quorum && (
-                    <div className="space-y-1">
-                      <p className="text-sm font-medium">
-                        Quórum: {lastResult.quorum.porcentaje_quorum?.toFixed(1)}%
-                        ({lastResult.quorum.acreditados}/{lastResult.quorum.total_participantes})
-                      </p>
-                      <Progress value={lastResult.quorum.porcentaje_quorum} className="h-2" />
-                    </div>
-                  )}
-                </div>
-              </div>
-            ) : lastResult.error === 'YA_ACREDITADO' ? (
-              <div className="flex items-center gap-3">
-                <AlertTriangle className="h-8 w-8 text-yellow-500" />
-                <p className="font-medium">Este participante ya fue acreditado</p>
-              </div>
-            ) : (
-              <div className="flex items-center gap-3">
-                <XCircle className="h-8 w-8 text-destructive" />
-                <p className="font-medium">Token QR inválido</p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      )}
+      <Card>
+        <CardHeader className="pb-2 flex flex-row items-center justify-between">
+          <CardTitle className="text-lg">Estado de validación</CardTitle>
+          <Badge className={`inline-flex items-center gap-1 ${estadoConfig[estado].className}`}>
+            {estadoConfig[estado].icon}
+            {estadoConfig[estado].label}
+          </Badge>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <p className="text-sm text-muted-foreground">{detalleEstado}</p>
+
+          {pendingParticipante && (
+            <div className="rounded-md border p-3 space-y-1">
+              <p className="font-medium">{pendingParticipante.nombre_completo}</p>
+              <p className="text-sm text-muted-foreground">Unidad: {pendingParticipante.nombre_unidad || '—'}</p>
+              <p className="text-xs text-muted-foreground">Participante #{pendingParticipante.id}</p>
+            </div>
+          )}
+
+          <div className="flex gap-2">
+            <Button
+              onClick={confirmarAcreditacion}
+              disabled={!pendingParticipante || processing}
+              className="flex-1"
+            >
+              Confirmar acreditación
+            </Button>
+            <Button
+              variant="outline"
+              disabled={!pendingParticipante || processing}
+              onClick={() => {
+                resetPendiente();
+                setEstado('esperando');
+                setDetalleEstado('Validación cancelada por administrador. Puedes escanear otro QR.');
+              }}
+            >
+              Cancelar
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 };
