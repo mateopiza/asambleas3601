@@ -81,7 +81,7 @@ export default function UnidadFormModal({ open, onOpenChange, unidad, copropieda
   }, [open, unidad, copropiedadId, authUser]);
 
   useEffect(() => {
-    if (authUser?.role === 'superadmin') {
+    if (authUser?.role === 'super_admin') {
       supabase.from('copropiedades').select('*').then(({ data }) => {
         if (data) setCopropiedades(data as unknown as Copropiedad[]);
       });
@@ -198,7 +198,7 @@ export default function UnidadFormModal({ open, onOpenChange, unidad, copropieda
             <Input type="number" step="0.0001" min="0" value={form.coeficiente} onChange={e => handleChange('coeficiente', e.target.value)} />
             {errors.coeficiente && <p className="text-sm text-destructive mt-1">{errors.coeficiente}</p>}
           </div>
-          {authUser?.role === 'superadmin' && (
+          {authUser?.role === 'super_admin' && (
             <div>
               <Label>Copropiedad</Label>
               <Select value={form.copropiedad_id} onValueChange={v => handleChange('copropiedad_id', v)}>

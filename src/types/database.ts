@@ -5,7 +5,7 @@ export type EstadoPregunta = 'Borrador' | 'Activa' | 'Cerrada';
 export type TipoCalculo = 'COEFICIENTE' | 'NOMINAL';
 export type OrigenVoto = 'CONFIRMADO' | 'ABSTENCION_AUTO';
 export type TipoUnidad = 'apartamento' | 'penthouse' | 'local_comercial' | 'parqueadero' | 'deposito' | 'oficina';
-export type AppRole = 'superadmin' | 'admin_copropiedad' | 'auditor';
+export type AppRole = 'super_admin' | 'admin' | 'viewer';
 export type TipoPersona = 'propietario' | 'delegado';
 
 export interface ConfigAsamblea {

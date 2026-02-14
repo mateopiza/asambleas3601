@@ -28,7 +28,7 @@ export default function TabPreguntas({ asambleaId }: Props) {
   const [preguntas, setPreguntas] = useState<GestionPregunta[]>([]);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<GestionPregunta | null>(null);
-  const isReadOnly = authUser?.role === 'auditor';
+  const isReadOnly = authUser?.role === 'viewer';
 
   const fetchPreguntas = useCallback(async () => {
     const { data } = await supabase

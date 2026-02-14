@@ -36,7 +36,7 @@ const Auditoria = () => {
       }
     });
     let q = supabase.from('asambleas').select('id, nombre_evento');
-    if (authUser?.role === 'admin_copropiedad' && authUser.copropiedadId) {
+    if (authUser?.role === 'admin' && authUser.copropiedadId) {
       q = q.eq('copropiedad_id', authUser.copropiedadId);
     }
     q.order('fecha_hora_inicio', { ascending: false }).then(({ data }) => {
@@ -52,7 +52,7 @@ const Auditoria = () => {
       .order('created_at', { ascending: false })
       .range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
 
-    if (authUser?.role === 'admin_copropiedad' && authUser.copropiedadId) {
+    if (authUser?.role === 'admin' && authUser.copropiedadId) {
       query = query.eq('copropiedad_id', authUser.copropiedadId);
     }
     if (filterAccion) query = query.eq('accion', filterAccion);

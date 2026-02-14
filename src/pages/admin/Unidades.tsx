@@ -34,7 +34,7 @@ const Unidades = () => {
 
   const fetchUnidades = useCallback(async () => {
     let query = supabase.from('unidades').select('*').order('codigo');
-    if (authUser?.role === 'admin_copropiedad' && copropiedadId) {
+    if (authUser?.role === 'admin' && copropiedadId) {
       query = query.eq('copropiedad_id', copropiedadId);
     }
     const { data } = await query;
@@ -78,7 +78,7 @@ const Unidades = () => {
     );
   }
 
-  const isReadOnly = authUser?.role === 'auditor';
+  const isReadOnly = authUser?.role === 'viewer';
 
   return (
     <div>

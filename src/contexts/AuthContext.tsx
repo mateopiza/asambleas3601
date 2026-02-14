@@ -7,6 +7,8 @@ interface AuthUser {
   user: User;
   role: AppRole;
   copropiedadId: string | null;
+  nombre_completo: string | null;
+  onboarding_completado: boolean;
 }
 
 interface AuthContextType {
@@ -30,15 +32,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const fetchUserRole = async (userId: string): Promise<{ role: AppRole; copropiedadId: string | null } | null> => {
-    const { data, error } = await supabase
-      .from('user_roles')
-      .select('role, copropiedad_id')
-      .eq('user_id', userId)
-      .maybeSingle();
-
+  const fetchUserProfile = async (user: User): Promise<AuthUser | null> => {
+    const { data, error } = await supabase.rpc('get_my_profile');
     if (error || !data) return null;
-    return { role: data.role as AppRole, copropiedadId: data.copropiedad_id };
+    const profile = data as any;
+    return {
+      user,
+      role: profile.rol as AppRole,
+      copropiedadId: profile.copropiedad_id,
+      nombre_completo: profile.nombre_completo,
+      onboarding_completado: profile.onboarding_completado ?? false,
+    };
   };
 
   useEffect(() => {
@@ -51,13 +55,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (session?.user) {
           setTimeout(() => {
             if (!isMounted) return;
-            fetchUserRole(session.user.id).then(roleData => {
+            fetchUserProfile(session.user).then(authData => {
               if (!isMounted) return;
-              if (roleData) {
-                setAuthUser({ user: session.user, role: roleData.role, copropiedadId: roleData.copropiedadId });
-              } else {
-                setAuthUser(null);
-              }
+              setAuthUser(authData);
             });
           }, 0);
         } else {
@@ -72,10 +72,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (!isMounted) return;
         setSession(session);
         if (session?.user) {
-          const roleData = await fetchUserRole(session.user.id);
-          if (isMounted && roleData) {
-            setAuthUser({ user: session.user, role: roleData.role, copropiedadId: roleData.copropiedadId });
-          }
+          const authData = await fetchUserProfile(session.user);
+          if (isMounted) setAuthUser(authData);
         }
       } finally {
         if (isMounted) setLoading(false);
