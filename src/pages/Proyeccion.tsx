@@ -92,8 +92,9 @@ function ActiveVotacion({ pregunta, nombre, edificio }: {
     setSeconds(Math.max(pregunta.segundos_restantes ?? 0, 0));
   }, [pregunta.segundos_restantes]);
 
+  const isRunning = seconds > 0;
   useEffect(() => {
-    if (seconds <= 0) return;
+    if (!isRunning) return;
     intervalRef.current = setInterval(() => {
       setSeconds(s => {
         if (s <= 1) {
@@ -104,7 +105,7 @@ function ActiveVotacion({ pregunta, nombre, edificio }: {
       });
     }, 1000);
     return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
-  }, [seconds > 0]);
+  }, [isRunning]);
 
   const m = Math.floor(seconds / 60);
   const s = seconds % 60;

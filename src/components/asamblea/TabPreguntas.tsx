@@ -32,8 +32,9 @@ function CountdownTimer({ segundosRestantes }: { segundosRestantes: number | nul
     setSeconds(Math.max(segundosRestantes ?? 0, 0));
   }, [segundosRestantes]);
 
+  const isRunning = seconds > 0;
   useEffect(() => {
-    if (seconds <= 0) return;
+    if (!isRunning) return;
     intervalRef.current = setInterval(() => {
       setSeconds(s => {
         if (s <= 1) {
@@ -44,7 +45,7 @@ function CountdownTimer({ segundosRestantes }: { segundosRestantes: number | nul
       });
     }, 1000);
     return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
-  }, [seconds > 0]);
+  }, [isRunning]);
 
   if (segundosRestantes === null || segundosRestantes === undefined) return null;
 
