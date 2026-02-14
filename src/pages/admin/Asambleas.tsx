@@ -13,10 +13,17 @@ import { Progress } from '@/components/ui/progress';
 import AsambleaFormModal from '@/components/asamblea/AsambleaFormModal';
 
 const estadoBadgeVariant: Record<EstadoAsamblea, 'default' | 'secondary' | 'destructive' | 'outline'> = {
-  'Registro': 'outline',
-  'En Sesion': 'secondary',
-  'Votacion Abierta': 'default',
-  'Finalizada': 'destructive',
+  'CONVOCADA': 'outline',
+  'EN_SESION': 'secondary',
+  'CERRADA': 'destructive',
+  'CANCELADA': 'destructive',
+};
+
+const estadoLabel: Record<EstadoAsamblea, string> = {
+  'CONVOCADA': 'Convocada',
+  'EN_SESION': 'En Sesión',
+  'CERRADA': 'Cerrada',
+  'CANCELADA': 'Cancelada',
 };
 
 interface AsambleaConQuorum extends ConfigAsamblea {
@@ -34,7 +41,7 @@ const Asambleas = () => {
   const navigate = useNavigate();
 
   const fetchAsambleas = useCallback(async () => {
-    let query = supabase.from('asambleas').select('*').order('fecha_asamblea', { ascending: false });
+    let query = supabase.from('asambleas').select('*').order('fecha_hora_inicio', { ascending: false });
     if (authUser?.role === 'admin_copropiedad' && authUser.copropiedadId) {
       query = query.eq('copropiedad_id', authUser.copropiedadId);
     }
@@ -51,14 +58,19 @@ const Asambleas = () => {
     const ids = baseAsambleas.map(a => a.id);
     const { data: participantes } = await supabase
       .from('participantes_asamblea')
-      .select('asamblea_id, estado_acreditacion')
+      .select('asamblea_id, estado_acreditacion, coeficiente')
       .in('asamblea_id', ids);
 
-    const resumen = new Map<number, { total: number; acreditados: number }>();
+    const resumen = new Map<string, { totalCoef: number; acreditadoCoef: number; total: number; acreditados: number }>();
     (participantes || []).forEach((p: any) => {
-      const row = resumen.get(p.asamblea_id) || { total: 0, acreditados: 0 };
+      const row = resumen.get(p.asamblea_id) || { totalCoef: 0, acreditadoCoef: 0, total: 0, acreditados: 0 };
+      const coef = Number(p.coeficiente) || 0;
       row.total += 1;
-      if (p.estado_acreditacion === 'acreditado') row.acreditados += 1;
+      row.totalCoef += coef;
+      if (p.estado_acreditacion === 'acreditado') {
+        row.acreditados += 1;
+        row.acreditadoCoef += coef;
+      }
       resumen.set(p.asamblea_id, row);
     });
 
@@ -69,7 +81,7 @@ const Asambleas = () => {
         ...a,
         total_participantes: r.total,
         acreditados: r.acreditados,
-        porcentaje_quorum: r.total > 0 ? (r.acreditados / r.total) * 100 : 0,
+        porcentaje_quorum: r.totalCoef > 0 ? (r.acreditadoCoef / r.totalCoef) * 100 : 0,
       };
     }));
 
@@ -118,9 +130,9 @@ const Asambleas = () => {
             >
               <CardHeader className="pb-2">
                 <div className="flex items-start justify-between">
-                  <CardTitle className="text-lg">{a.nombre_edificio}</CardTitle>
-                  <Badge variant={estadoBadgeVariant[a.estado_asamblea]}>
-                    {a.estado_asamblea}
+                  <CardTitle className="text-lg">{a.nombre_evento}</CardTitle>
+                  <Badge variant={estadoBadgeVariant[a.estado]}>
+                    {estadoLabel[a.estado]}
                   </Badge>
                 </div>
               </CardHeader>
@@ -128,7 +140,7 @@ const Asambleas = () => {
                 <div className="space-y-2 text-sm text-muted-foreground">
                   <div className="flex items-center gap-2">
                     <CalendarDays className="h-4 w-4" />
-                    <span>{format(new Date(a.fecha_asamblea), "d 'de' MMMM yyyy, HH:mm", { locale: es })}</span>
+                    <span>{format(new Date(a.fecha_hora_inicio), "d 'de' MMMM yyyy, HH:mm", { locale: es })}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <Users className="h-4 w-4" />
@@ -165,9 +177,10 @@ function mapAsambleaToCardData(v: any): AsambleaConQuorum {
   return {
     id: v.id,
     asamblea_uuid: v.asamblea_uuid || null,
-    nombre_edificio: v.nombre || v.nombre_edificio || '',
-    fecha_asamblea: v.fecha || v.fecha_asamblea || '',
-    estado_asamblea: v.estado || v.estado_asamblea || 'Registro',
+    nombre_evento: v.nombre_evento || v.nombre || v.nombre_edificio || '',
+    fecha_hora_inicio: v.fecha_hora_inicio || v.fecha || v.fecha_asamblea || '',
+    fecha_hora_fin: v.fecha_hora_fin || null,
+    estado: v.estado || v.estado_asamblea || 'CONVOCADA',
     nit_copropiedad: v.nit_copropiedad || null,
     admin_nombre: v.admin_nombre || '',
     admin_email: v.admin_email || '',
@@ -176,6 +189,8 @@ function mapAsambleaToCardData(v: any): AsambleaConQuorum {
     template_hsm_id: v.template_hsm_id || null,
     copropiedad_id: v.copropiedad_id || null,
     salt_hash: v.salt_hash || null,
+    total_unidades: v.total_unidades || null,
+    quorum_minimo_pct: v.quorum_minimo_pct || null,
     created_at: v.created_at || null,
     updated_at: v.updated_at || null,
     total_participantes: v.total_participantes,

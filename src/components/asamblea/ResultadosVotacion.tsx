@@ -4,7 +4,7 @@ import type { VistaResultadoVotacion } from '@/types/database';
 import { Progress } from '@/components/ui/progress';
 
 interface Props {
-  preguntaId: number;
+  preguntaId: string;
 }
 
 export default function ResultadosVotacion({ preguntaId }: Props) {

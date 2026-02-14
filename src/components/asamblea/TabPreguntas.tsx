@@ -20,7 +20,7 @@ const estadoBadge: Record<EstadoPregunta, 'outline' | 'default' | 'destructive'>
 };
 
 interface Props {
-  asambleaId: number;
+  asambleaId: string;
 }
 
 export default function TabPreguntas({ asambleaId }: Props) {
@@ -35,7 +35,7 @@ export default function TabPreguntas({ asambleaId }: Props) {
       .from('preguntas')
       .select('*')
       .eq('asamblea_id', asambleaId)
-      .order('orden_presentacion', { ascending: true });
+      .order('orden', { ascending: true });
     if (data) setPreguntas(data as unknown as GestionPregunta[]);
   }, [asambleaId]);
 
@@ -61,13 +61,13 @@ export default function TabPreguntas({ asambleaId }: Props) {
     const a = preguntas[idx];
     const b = preguntas[target];
     await Promise.all([
-      supabase.from('preguntas').update({ orden_presentacion: b.orden_presentacion } as any).eq('id', a.id),
-      supabase.from('preguntas').update({ orden_presentacion: a.orden_presentacion } as any).eq('id', b.id),
+      supabase.from('preguntas').update({ orden: b.orden } as any).eq('id', a.id),
+      supabase.from('preguntas').update({ orden: a.orden } as any).eq('id', b.id),
     ]);
     fetchPreguntas();
   };
 
-  const nextOrden = preguntas.length > 0 ? Math.max(...preguntas.map(p => p.orden_presentacion)) + 1 : 1;
+  const nextOrden = preguntas.length > 0 ? Math.max(...preguntas.map(p => p.orden)) + 1 : 1;
 
   return (
     <div className="space-y-4">
@@ -88,11 +88,11 @@ export default function TabPreguntas({ asambleaId }: Props) {
               <div className="flex items-start justify-between gap-4">
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="text-xs text-muted-foreground font-mono">#{p.orden_presentacion}</span>
+                    <span className="text-xs text-muted-foreground font-mono">#{p.orden}</span>
                     <Badge variant={estadoBadge[p.estado]}>{p.estado}</Badge>
                     <span className="text-xs text-muted-foreground">Ronda {p.ronda_numero} · {p.tipo_calculo}</span>
                   </div>
-                  <p className="font-medium">{p.texto_pregunta}</p>
+                  <p className="font-medium">{p.texto}</p>
                   <div className="flex flex-wrap gap-1 mt-2">
                     {(Array.isArray(p.opciones_json) ? p.opciones_json : []).map((op, i) => (
                       <Badge key={i} variant="secondary" className="text-xs">{op}</Badge>

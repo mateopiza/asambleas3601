@@ -14,7 +14,7 @@ import { z } from 'zod';
 import type { GestionPregunta } from '@/types/database';
 
 const schema = z.object({
-  texto_pregunta: z.string().trim().min(1, 'Requerido').max(1000),
+  texto: z.string().trim().min(1, 'Requerido').max(1000),
   tipo_calculo: z.enum(['COEFICIENTE', 'NOMINAL']),
   ronda_numero: z.number().int().min(1),
 });
@@ -22,7 +22,7 @@ const schema = z.object({
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  asambleaId: number;
+  asambleaId: string;
   pregunta?: GestionPregunta | null;
   nextOrden: number;
   onSaved: () => void;
@@ -41,7 +41,7 @@ export default function PreguntaFormModal({ open, onOpenChange, asambleaId, preg
   useEffect(() => {
     if (open) {
       if (pregunta) {
-        setTexto(pregunta.texto_pregunta);
+        setTexto(pregunta.texto);
         setOpciones(Array.isArray(pregunta.opciones_json) ? pregunta.opciones_json : ['SI', 'NO', 'ABSTENCION']);
         setTipoCalculo(pregunta.tipo_calculo);
         setRonda(pregunta.ronda_numero);
@@ -71,7 +71,7 @@ export default function PreguntaFormModal({ open, onOpenChange, asambleaId, preg
   };
 
   const handleSubmit = async () => {
-    const result = schema.safeParse({ texto_pregunta: texto, tipo_calculo: tipoCalculo, ronda_numero: ronda });
+    const result = schema.safeParse({ texto, tipo_calculo: tipoCalculo, ronda_numero: ronda });
     if (!result.success) {
       const fieldErrors: Record<string, string> = {};
       result.error.errors.forEach(e => { if (e.path[0]) fieldErrors[e.path[0] as string] = e.message; });
@@ -85,7 +85,7 @@ export default function PreguntaFormModal({ open, onOpenChange, asambleaId, preg
 
     setSaving(true);
     const payload: Record<string, unknown> = {
-      texto_pregunta: texto.trim(),
+      texto: texto.trim(),
       opciones_json: opciones,
       tipo_calculo: tipoCalculo,
       ronda_numero: ronda,
@@ -97,7 +97,7 @@ export default function PreguntaFormModal({ open, onOpenChange, asambleaId, preg
     if (pregunta) {
       ({ error } = await supabase.from('preguntas').update(payload as any).eq('id', pregunta.id));
     } else {
-      payload.orden_presentacion = nextOrden;
+      payload.orden = nextOrden;
       payload.estado = 'Borrador';
       ({ error } = await supabase.from('preguntas').insert(payload as any));
     }
@@ -121,8 +121,8 @@ export default function PreguntaFormModal({ open, onOpenChange, asambleaId, preg
         <div className="space-y-4">
           <div>
             <Label>Texto de la Pregunta *</Label>
-            <Textarea value={texto} onChange={e => { setTexto(e.target.value); setErrors(p => ({ ...p, texto_pregunta: '' })); }} rows={3} />
-            {errors.texto_pregunta && <p className="text-sm text-destructive mt-1">{errors.texto_pregunta}</p>}
+            <Textarea value={texto} onChange={e => { setTexto(e.target.value); setErrors(p => ({ ...p, texto: '' })); }} rows={3} />
+            {errors.texto && <p className="text-sm text-destructive mt-1">{errors.texto}</p>}
           </div>
           <div>
             <Label>Opciones de Respuesta</Label>

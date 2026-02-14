@@ -8,17 +8,24 @@ import { toast } from 'sonner';
 import type { EstadoAsamblea } from '@/types/database';
 import { ArrowRight } from 'lucide-react';
 
-const ESTADO_FLOW: EstadoAsamblea[] = ['Registro', 'En Sesion', 'Votacion Abierta', 'Finalizada'];
+const ESTADO_FLOW: EstadoAsamblea[] = ['CONVOCADA', 'EN_SESION', 'CERRADA'];
 
 const estadoColor: Record<EstadoAsamblea, string> = {
-  'Registro': 'bg-muted text-muted-foreground',
-  'En Sesion': 'bg-secondary text-secondary-foreground',
-  'Votacion Abierta': 'bg-primary text-primary-foreground',
-  'Finalizada': 'bg-destructive text-destructive-foreground',
+  'CONVOCADA': 'bg-muted text-muted-foreground',
+  'EN_SESION': 'bg-secondary text-secondary-foreground',
+  'CERRADA': 'bg-destructive text-destructive-foreground',
+  'CANCELADA': 'bg-destructive text-destructive-foreground',
+};
+
+const estadoLabel: Record<EstadoAsamblea, string> = {
+  'CONVOCADA': 'Convocada',
+  'EN_SESION': 'En Sesión',
+  'CERRADA': 'Cerrada',
+  'CANCELADA': 'Cancelada',
 };
 
 interface Props {
-  asambleaId: number;
+  asambleaId: string;
   estadoActual: EstadoAsamblea;
   onChanged: (nuevo: EstadoAsamblea) => void;
 }
@@ -30,40 +37,40 @@ export default function EstadoAsambleaControl({ asambleaId, estadoActual, onChan
   if (authUser?.role === 'auditor') return null;
 
   const currentIdx = ESTADO_FLOW.indexOf(estadoActual);
-  const nextEstado = currentIdx < ESTADO_FLOW.length - 1 ? ESTADO_FLOW[currentIdx + 1] : null;
+  const nextEstado = currentIdx >= 0 && currentIdx < ESTADO_FLOW.length - 1 ? ESTADO_FLOW[currentIdx + 1] : null;
 
   const handleAdvance = async () => {
     if (!nextEstado) return;
     setLoading(true);
     const { error } = await supabase
       .from('asambleas')
-      .update({ estado_asamblea: nextEstado } as any)
+      .update({ estado: nextEstado } as any)
       .eq('id', asambleaId);
     setLoading(false);
     if (error) {
       toast.error('Error al cambiar estado: ' + error.message);
     } else {
-      toast.success(`Estado cambiado a "${nextEstado}"`);
+      toast.success(`Estado cambiado a "${estadoLabel[nextEstado]}"`);
       onChanged(nextEstado);
     }
   };
 
   return (
     <div className="flex items-center gap-3">
-      <Badge className={estadoColor[estadoActual]}>{estadoActual}</Badge>
+      <Badge className={estadoColor[estadoActual]}>{estadoLabel[estadoActual]}</Badge>
       {nextEstado && (
         <AlertDialog>
           <AlertDialogTrigger asChild>
             <Button size="sm" variant="outline" disabled={loading}>
               <ArrowRight className="mr-1 h-4 w-4" />
-              Avanzar a "{nextEstado}"
+              Avanzar a "{estadoLabel[nextEstado]}"
             </Button>
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>Cambiar estado</AlertDialogTitle>
               <AlertDialogDescription>
-                ¿Seguro que deseas cambiar el estado de "{estadoActual}" a "{nextEstado}"? Esta acción no se puede deshacer.
+                ¿Seguro que deseas cambiar el estado de "{estadoLabel[estadoActual]}" a "{estadoLabel[nextEstado]}"? Esta acción no se puede deshacer.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

@@ -12,7 +12,7 @@ import ParticipanteFormModal from './ParticipanteFormModal';
 import ImportarCSVModal from './ImportarCSVModal';
 
 interface Props {
-  asambleaId: number;
+  asambleaId: string;
   copropiedadId?: string | null;
 }
 
@@ -43,9 +43,9 @@ export default function TabParticipantes({ asambleaId, copropiedadId }: Props) {
 
   const exportCSV = () => {
     const escape = (v: string) => (v || '').replace(/"/g, '""');
-    const header = 'Nombre,Unidad,Coeficiente,Tipo,Estado Acreditacion,Delegado Nombre,Delegado Telefono';
+    const header = 'Nombre,Unidad,Coeficiente,Tipo,Estado Acreditacion,Delegado Nombre,Delegado Telefono,Bloqueado';
     const rows = filtered.map(p =>
-      `"${escape(p.nombre_completo)}","${escape(p.nombre_unidad)}",${Number(p.coeficiente).toFixed(4)},"${escape(p.tipo_usuario)}","${p.estado_acreditacion === 'acreditado' ? 'Acreditado' : 'Sin acreditar'}","${escape((p as any).delegado_nombre || '')}","${escape((p as any).delegado_telefono || '')}"`
+      `"${escape(p.nombre_completo)}","${escape(p.nombre_unidad)}",${Number(p.coeficiente).toFixed(4)},"${escape(p.tipo_usuario)}","${p.estado_acreditacion === 'acreditado' ? 'Acreditado' : 'Sin acreditar'}","${escape(p.delegado_nombre || '')}","${escape(p.delegado_telefono || '')}","${p.bloqueado_por_delegacion ? 'Sí' : 'No'}"`
     );
     const csv = [header, ...rows].join('\n');
     const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
@@ -107,8 +107,11 @@ export default function TabParticipantes({ asambleaId, copropiedadId }: Props) {
             </TableHeader>
             <TableBody>
               {filtered.map(p => (
-                <TableRow key={p.id}>
-                  <TableCell className="font-medium">{p.nombre_completo}</TableCell>
+                <TableRow key={p.id} className={p.bloqueado_por_delegacion ? 'opacity-50' : ''}>
+                  <TableCell className="font-medium">
+                    {p.nombre_completo}
+                    {p.bloqueado_por_delegacion && <Badge variant="outline" className="ml-2 text-xs">Delegado</Badge>}
+                  </TableCell>
                   <TableCell>{p.nombre_unidad}</TableCell>
                   <TableCell className="text-right">{Number(p.coeficiente).toFixed(4)}</TableCell>
                   <TableCell>

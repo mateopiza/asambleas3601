@@ -13,13 +13,13 @@ type EstadoUI = 'esperando' | 'validando' | 'aprobado' | 'ya_usado' | 'invalido'
 
 type QRPayload = {
   token: string;
-  participante_id: number;
+  participante_id: string;
   ts: string | number;
 };
 
 type ParticipanteQR = {
-  id: number;
-  asamblea_id: number;
+  id: string;
+  asamblea_id: string;
   nombre_completo: string;
   nombre_unidad: string | null;
   qr_token: string | null;
@@ -29,7 +29,7 @@ type ParticipanteQR = {
 
 const QRAcreditacion = () => {
   const { id } = useParams<{ id: string }>();
-  const asambleaId = Number(id);
+  const asambleaId = id!;
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [scanning, setScanning] = useState(false);
@@ -52,20 +52,15 @@ const QRAcreditacion = () => {
       const parsed = JSON.parse(raw) as Partial<QRPayload>;
       if (
         typeof parsed?.token !== 'string' ||
-        (typeof parsed?.participante_id !== 'number' && typeof parsed?.participante_id !== 'string') ||
+        !parsed?.participante_id ||
         (typeof parsed?.ts !== 'string' && typeof parsed?.ts !== 'number')
       ) {
         return null;
       }
 
-      const participante_id = Number(parsed.participante_id);
-      if (!Number.isFinite(participante_id) || participante_id <= 0) {
-        return null;
-      }
-
       return {
         token: parsed.token,
-        participante_id,
+        participante_id: String(parsed.participante_id),
         ts: parsed.ts,
       };
     } catch {
@@ -253,43 +248,19 @@ const QRAcreditacion = () => {
   }, [stream]);
 
   const estadoConfig: Record<EstadoUI, { label: string; className: string; icon: JSX.Element }> = {
-    esperando: {
-      label: 'Esperando',
-      className: 'bg-slate-100 text-slate-700',
-      icon: <AlertTriangle className="h-4 w-4" />,
-    },
-    validando: {
-      label: 'Validando',
-      className: 'bg-blue-100 text-blue-700',
-      icon: <Loader2 className="h-4 w-4 animate-spin" />,
-    },
-    aprobado: {
-      label: 'Aprobado',
-      className: 'bg-green-100 text-green-700',
-      icon: <CheckCircle className="h-4 w-4" />,
-    },
-    ya_usado: {
-      label: 'Ya usado',
-      className: 'bg-amber-100 text-amber-700',
-      icon: <AlertTriangle className="h-4 w-4" />,
-    },
-    invalido: {
-      label: 'Inválido',
-      className: 'bg-red-100 text-red-700',
-      icon: <XCircle className="h-4 w-4" />,
-    },
-    anulado: {
-      label: 'Anulado',
-      className: 'bg-purple-100 text-purple-700',
-      icon: <XCircle className="h-4 w-4" />,
-    },
+    esperando: { label: 'Esperando', className: 'bg-slate-100 text-slate-700', icon: <AlertTriangle className="h-4 w-4" /> },
+    validando: { label: 'Validando', className: 'bg-blue-100 text-blue-700', icon: <Loader2 className="h-4 w-4 animate-spin" /> },
+    aprobado: { label: 'Aprobado', className: 'bg-green-100 text-green-700', icon: <CheckCircle className="h-4 w-4" /> },
+    ya_usado: { label: 'Ya usado', className: 'bg-amber-100 text-amber-700', icon: <AlertTriangle className="h-4 w-4" /> },
+    invalido: { label: 'Inválido', className: 'bg-red-100 text-red-700', icon: <XCircle className="h-4 w-4" /> },
+    anulado: { label: 'Anulado', className: 'bg-purple-100 text-purple-700', icon: <XCircle className="h-4 w-4" /> },
   };
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
       <div>
         <h1 className="text-2xl font-bold">Acreditación QR</h1>
-        <p className="text-muted-foreground">Asamblea #{asambleaId}</p>
+        <p className="text-muted-foreground">Asamblea {asambleaId}</p>
       </div>
 
       <Card>
@@ -323,7 +294,7 @@ const QRAcreditacion = () => {
         <CardContent>
           <div className="flex gap-2">
             <Input
-              placeholder='JSON QR: {"token":"...","participante_id":123,"ts":"..."}'
+              placeholder='JSON QR: {"token":"...","participante_id":"...","ts":"..."}'
               value={manualToken}
               onChange={e => setManualToken(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter') { validarQR(manualToken); setManualToken(''); } }}
@@ -353,7 +324,7 @@ const QRAcreditacion = () => {
             <div className="rounded-md border p-3 space-y-1">
               <p className="font-medium">{pendingParticipante.nombre_completo}</p>
               <p className="text-sm text-muted-foreground">Unidad: {pendingParticipante.nombre_unidad || '—'}</p>
-              <p className="text-xs text-muted-foreground">Participante #{pendingParticipante.id}</p>
+              <p className="text-xs text-muted-foreground">ID: {pendingParticipante.id}</p>
             </div>
           )}
 

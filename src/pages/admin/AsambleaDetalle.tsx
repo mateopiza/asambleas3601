@@ -23,11 +23,10 @@ const AsambleaDetalle = () => {
 
   const fetchData = useCallback(async () => {
     if (!id) return;
-    const asambleaId = Number(id);
 
     const [asamRes, participantesRes] = await Promise.all([
-      supabase.from('asambleas').select('*').eq('id', asambleaId).maybeSingle(),
-      supabase.from('participantes_asamblea').select('estado_acreditacion').eq('asamblea_id', asambleaId),
+      supabase.from('asambleas').select('*').eq('id', id).maybeSingle(),
+      supabase.from('participantes_asamblea').select('estado_acreditacion, coeficiente').eq('asamblea_id', id),
     ]);
 
     if (asamRes.data) {
@@ -37,14 +36,16 @@ const AsambleaDetalle = () => {
       const participantes = participantesRes.data || [];
       const total = participantes.length;
       const acreditados = participantes.filter((p: any) => p.estado_acreditacion === 'acreditado').length;
+      const totalCoef = participantes.reduce((s: number, p: any) => s + (Number(p.coeficiente) || 0), 0);
+      const acreditadoCoef = participantes.filter((p: any) => p.estado_acreditacion === 'acreditado').reduce((s: number, p: any) => s + (Number(p.coeficiente) || 0), 0);
 
       setDashboard({
-        asamblea_id: asambleaId,
-        nombre_edificio: asambleaData.nombre_edificio,
-        estado_asamblea: asambleaData.estado_asamblea,
+        asamblea_id: id,
+        nombre_evento: asambleaData.nombre_evento,
+        estado: asambleaData.estado,
         total_participantes: total,
         acreditados,
-        porcentaje_quorum: total > 0 ? (acreditados / total) * 100 : 0,
+        porcentaje_quorum: totalCoef > 0 ? (acreditadoCoef / totalCoef) * 100 : 0,
       });
     }
 
@@ -61,16 +62,15 @@ const AsambleaDetalle = () => {
     );
   }
 
-  const asambleaId = Number(id);
-  const estadoActual = asamblea?.estado_asamblea || dashboard?.estado_asamblea || 'Registro';
+  const estadoActual = asamblea?.estado || dashboard?.estado || 'CONVOCADA';
 
   return (
     <div>
       <div className="mb-6 flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">{dashboard?.nombre_edificio || asamblea?.nombre_edificio}</h1>
+          <h1 className="text-2xl font-bold">{dashboard?.nombre_evento || asamblea?.nombre_evento}</h1>
           <EstadoAsambleaControl
-            asambleaId={asambleaId}
+            asambleaId={id!}
             estadoActual={estadoActual}
             onChanged={() => fetchData()}
           />
@@ -107,12 +107,15 @@ const AsambleaDetalle = () => {
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                <BarChart3 className="h-4 w-4" /> Quórum
+                <BarChart3 className="h-4 w-4" /> Quórum (por coeficiente)
               </CardTitle>
             </CardHeader>
             <CardContent>
               <p className="text-3xl font-bold">{dashboard.porcentaje_quorum?.toFixed(1)}%</p>
               <Progress value={dashboard.porcentaje_quorum} className="mt-2" />
+              {asamblea?.quorum_minimo_pct && (
+                <p className="text-xs text-muted-foreground mt-1">Mínimo requerido: {asamblea.quorum_minimo_pct}%</p>
+              )}
             </CardContent>
           </Card>
         </div>
@@ -124,10 +127,10 @@ const AsambleaDetalle = () => {
           <TabsTrigger value="participantes">Participantes</TabsTrigger>
         </TabsList>
         <TabsContent value="preguntas">
-          <TabPreguntas asambleaId={asambleaId} />
+          <TabPreguntas asambleaId={id!} />
         </TabsContent>
         <TabsContent value="participantes">
-          <TabParticipantes asambleaId={asambleaId} copropiedadId={asamblea?.copropiedad_id} />
+          <TabParticipantes asambleaId={id!} copropiedadId={asamblea?.copropiedad_id} />
         </TabsContent>
       </Tabs>
 

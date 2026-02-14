@@ -6,51 +6,61 @@ import { Badge } from '@/components/ui/badge';
 import type { VistaDashboardAsamblea, VistaResultadoVotacion, EstadoAsamblea } from '@/types/database';
 
 const ESTADO_COLORS: Record<EstadoAsamblea, string> = {
-  'Registro': 'bg-blue-500',
-  'En Sesion': 'bg-yellow-500',
-  'Votacion Abierta': 'bg-green-500',
-  'Finalizada': 'bg-muted-foreground',
+  'CONVOCADA': 'bg-blue-500',
+  'EN_SESION': 'bg-yellow-500',
+  'CERRADA': 'bg-muted-foreground',
+  'CANCELADA': 'bg-red-500',
+};
+
+const estadoLabel: Record<EstadoAsamblea, string> = {
+  'CONVOCADA': 'Convocada',
+  'EN_SESION': 'En Sesión',
+  'CERRADA': 'Cerrada',
+  'CANCELADA': 'Cancelada',
 };
 
 const Proyeccion = () => {
   const { id } = useParams<{ id: string }>();
-  const asambleaId = Number(id);
   const [dashboard, setDashboard] = useState<VistaDashboardAsamblea | null>(null);
   const [resultados, setResultados] = useState<VistaResultadoVotacion[]>([]);
   const [loading, setLoading] = useState(true);
 
   const fetchData = useCallback(async () => {
+    if (!id) return;
     const [asambleaRes, participantesRes, preguntasRes, resultadosRes] = await Promise.all([
-      supabase.from('asambleas').select('*').eq('id', asambleaId).maybeSingle(),
-      supabase.from('participantes_asamblea').select('estado_acreditacion').eq('asamblea_id', asambleaId),
-      supabase.from('preguntas').select('id, texto_pregunta, estado, visible_en_proyeccion').eq('asamblea_id', asambleaId),
-      supabase.from('resultados_pregunta' as any).select('*').eq('asamblea_id', asambleaId),
+      supabase.from('asambleas').select('*').eq('id', id).maybeSingle(),
+      supabase.from('participantes_asamblea').select('estado_acreditacion, coeficiente').eq('asamblea_id', id),
+      supabase.from('preguntas').select('id, texto, estado, visible_en_proyeccion').eq('asamblea_id', id),
+      supabase.from('resultados_pregunta' as any).select('*').eq('asamblea_id', id),
     ]);
 
     if (asambleaRes.data) {
       const asamblea = asambleaRes.data as any;
       const participantes = participantesRes.data || [];
       const total = participantes.length;
+      const totalCoef = participantes.reduce((s: number, p: any) => s + (Number(p.coeficiente) || 0), 0);
+      const acreditadoCoef = participantes.filter((p: any) => p.estado_acreditacion === 'acreditado').reduce((s: number, p: any) => s + (Number(p.coeficiente) || 0), 0);
       const acreditados = participantes.filter((p: any) => p.estado_acreditacion === 'acreditado').length;
       setDashboard({
-        asamblea_id: asambleaId,
-        nombre_edificio: asamblea.nombre_edificio,
-        estado_asamblea: asamblea.estado_asamblea,
+        asamblea_id: id,
+        nombre_evento: asamblea.nombre_evento || asamblea.nombre_edificio || 'Asamblea',
+        estado: asamblea.estado || asamblea.estado_asamblea || 'CONVOCADA',
         total_participantes: total,
         acreditados,
-        porcentaje_quorum: total > 0 ? (acreditados / total) * 100 : 0,
+        porcentaje_quorum: totalCoef > 0 ? (acreditadoCoef / totalCoef) * 100 : 0,
       });
     }
 
-    const preguntasMap = new Map<number, any>();
-    (preguntasRes.data || []).forEach((p: any) => preguntasMap.set(p.id, p));
+    const preguntasMap = new Map<string, any>();
+    (preguntasRes.data || []).forEach((p: any) => preguntasMap.set(String(p.id), p));
 
     if (resultadosRes.data) {
       const normalized = (resultadosRes.data as any[]).map((r) => {
-        const pregunta = preguntasMap.get(r.pregunta_id);
+        const pregunta = preguntasMap.get(String(r.pregunta_id));
         return {
           ...r,
-          texto_pregunta: r.texto_pregunta || pregunta?.texto_pregunta || 'Pregunta',
+          pregunta_id: String(r.pregunta_id),
+          texto: r.texto || r.texto_pregunta || pregunta?.texto || 'Pregunta',
           estado_pregunta: r.estado_pregunta || pregunta?.estado || 'Borrador',
           visible_en_proyeccion: r.visible_en_proyeccion ?? pregunta?.visible_en_proyeccion ?? false,
         };
@@ -59,14 +69,15 @@ const Proyeccion = () => {
     }
 
     setLoading(false);
-  }, [asambleaId]);
+  }, [id]);
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
   // Realtime subscriptions
   useEffect(() => {
+    if (!id) return;
     const channel = supabase
-      .channel(`proyeccion-${asambleaId}`)
+      .channel(`proyeccion-${id}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'registro_votos' }, () => fetchData())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'participantes_asamblea' }, () => fetchData())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'preguntas' }, () => fetchData())
@@ -74,7 +85,7 @@ const Proyeccion = () => {
       .subscribe();
 
     return () => { supabase.removeChannel(channel); };
-  }, [asambleaId, fetchData]);
+  }, [id, fetchData]);
 
   if (loading) {
     return (
@@ -84,45 +95,45 @@ const Proyeccion = () => {
     );
   }
 
-  const estado = dashboard?.estado_asamblea || 'Registro';
+  const estado = dashboard?.estado || 'CONVOCADA';
   const quorum = dashboard?.porcentaje_quorum || 0;
 
   // Group results by question
-  const preguntasMap = new Map<number, { texto: string; estado: string; visible: boolean; votos: { valor: string; total_votos: number; total_peso: number }[] }>();
+  const preguntasGrouped = new Map<string, { texto: string; estado: string; visible: boolean; votos: { valor: string; total_votos: number; total_peso: number }[] }>();
   resultados.forEach(r => {
     if (!r.visible_en_proyeccion) return;
-    if (!preguntasMap.has(r.pregunta_id)) {
-      preguntasMap.set(r.pregunta_id, {
-        texto: r.texto_pregunta,
+    if (!preguntasGrouped.has(r.pregunta_id)) {
+      preguntasGrouped.set(r.pregunta_id, {
+        texto: r.texto,
         estado: r.estado_pregunta,
         visible: r.visible_en_proyeccion,
         votos: [],
       });
     }
-    preguntasMap.get(r.pregunta_id)!.votos.push({
+    preguntasGrouped.get(r.pregunta_id)!.votos.push({
       valor: r.valor_voto,
       total_votos: r.total_votos,
       total_peso: r.total_peso,
     });
   });
 
-  const preguntas = Array.from(preguntasMap.entries());
+  const preguntas = Array.from(preguntasGrouped.entries());
 
   return (
     <div className="min-h-screen bg-background text-foreground p-8">
       {/* Header */}
       <div className="mb-8 text-center">
-        <h1 className="text-4xl font-bold lg:text-5xl">{dashboard?.nombre_edificio || 'Asamblea'}</h1>
+        <h1 className="text-4xl font-bold lg:text-5xl">{dashboard?.nombre_evento || 'Asamblea'}</h1>
         <div className="mt-4 flex items-center justify-center gap-3">
           <span className={`inline-block h-4 w-4 rounded-full ${ESTADO_COLORS[estado]}`} />
-          <span className="text-2xl font-semibold">{estado}</span>
+          <span className="text-2xl font-semibold">{estadoLabel[estado]}</span>
         </div>
       </div>
 
       {/* Quorum Bar */}
       <div className="mx-auto mb-10 max-w-3xl">
         <div className="mb-2 flex items-end justify-between">
-          <span className="text-xl font-medium">Quórum</span>
+          <span className="text-xl font-medium">Quórum (por coeficiente)</span>
           <span className="text-4xl font-bold">{quorum.toFixed(1)}%</span>
         </div>
         <Progress value={quorum} className="h-6" />

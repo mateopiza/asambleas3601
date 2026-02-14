@@ -20,7 +20,7 @@ const schema = z.object({
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  asambleaId: number;
+  asambleaId: string;
   copropiedadId?: string | null;
   participante?: CensoMaestro | null;
   onSaved: () => void;
