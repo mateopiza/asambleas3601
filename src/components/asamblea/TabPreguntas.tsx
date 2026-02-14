@@ -32,7 +32,7 @@ export default function TabPreguntas({ asambleaId }: Props) {
 
   const fetchPreguntas = useCallback(async () => {
     const { data } = await supabase
-      .from('gestion_preguntas')
+      .from('preguntas')
       .select('*')
       .eq('asamblea_id', asambleaId)
       .order('orden_presentacion', { ascending: true });
@@ -42,7 +42,7 @@ export default function TabPreguntas({ asambleaId }: Props) {
   useEffect(() => { fetchPreguntas(); }, [fetchPreguntas]);
 
   const toggleVisibilidad = async (p: GestionPregunta) => {
-    await supabase.from('gestion_preguntas').update({ visible_en_proyeccion: !p.visible_en_proyeccion } as any).eq('id', p.id);
+    await supabase.from('preguntas').update({ visible_en_proyeccion: !p.visible_en_proyeccion } as any).eq('id', p.id);
     fetchPreguntas();
   };
 
@@ -50,7 +50,7 @@ export default function TabPreguntas({ asambleaId }: Props) {
     const idx = ESTADO_FLOW.indexOf(p.estado);
     if (idx >= ESTADO_FLOW.length - 1) return;
     const next = ESTADO_FLOW[idx + 1];
-    const { error } = await supabase.from('gestion_preguntas').update({ estado: next } as any).eq('id', p.id);
+    const { error } = await supabase.from('preguntas').update({ estado: next } as any).eq('id', p.id);
     if (error) toast.error(error.message);
     else { toast.success(`Estado → ${next}`); fetchPreguntas(); }
   };
@@ -61,8 +61,8 @@ export default function TabPreguntas({ asambleaId }: Props) {
     const a = preguntas[idx];
     const b = preguntas[target];
     await Promise.all([
-      supabase.from('gestion_preguntas').update({ orden_presentacion: b.orden_presentacion } as any).eq('id', a.id),
-      supabase.from('gestion_preguntas').update({ orden_presentacion: a.orden_presentacion } as any).eq('id', b.id),
+      supabase.from('preguntas').update({ orden_presentacion: b.orden_presentacion } as any).eq('id', a.id),
+      supabase.from('preguntas').update({ orden_presentacion: a.orden_presentacion } as any).eq('id', b.id),
     ]);
     fetchPreguntas();
   };

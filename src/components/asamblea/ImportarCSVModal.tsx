@@ -93,7 +93,7 @@ export default function ImportarCSVModal({ open, onOpenChange, asambleaId, onSav
       estado_acreditacion: 'sin_acreditar',
     }));
 
-    const { data, error } = await supabase.from('censo_maestro').insert(payloads as any).select();
+    const { data, error } = await supabase.from('participantes_asamblea').insert(payloads as any).select();
     if (error) {
       errors = parsed.length;
       toast.error('Error en importación: ' + error.message);

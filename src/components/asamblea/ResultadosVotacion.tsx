@@ -12,7 +12,7 @@ export default function ResultadosVotacion({ preguntaId }: Props) {
 
   useEffect(() => {
     supabase
-      .from('vista_resultados_votacion' as any)
+      .from('resultados_pregunta' as any)
       .select('*')
       .eq('pregunta_id', preguntaId)
       .then(({ data }) => {

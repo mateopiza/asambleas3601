@@ -20,12 +20,44 @@ const Proyeccion = () => {
   const [loading, setLoading] = useState(true);
 
   const fetchData = useCallback(async () => {
-    const [dashRes, resRes] = await Promise.all([
-      supabase.from('vista_dashboard_asamblea' as any).select('*').eq('asamblea_id', asambleaId).maybeSingle(),
-      supabase.from('vista_resultados_votacion' as any).select('*').eq('asamblea_id', asambleaId),
+    const [asambleaRes, participantesRes, preguntasRes, resultadosRes] = await Promise.all([
+      supabase.from('asambleas').select('*').eq('id', asambleaId).maybeSingle(),
+      supabase.from('participantes_asamblea').select('estado_acreditacion').eq('asamblea_id', asambleaId),
+      supabase.from('preguntas').select('id, texto_pregunta, estado, visible_en_proyeccion').eq('asamblea_id', asambleaId),
+      supabase.from('resultados_pregunta' as any).select('*').eq('asamblea_id', asambleaId),
     ]);
-    if (dashRes.data) setDashboard(dashRes.data as unknown as VistaDashboardAsamblea);
-    if (resRes.data) setResultados(resRes.data as unknown as VistaResultadoVotacion[]);
+
+    if (asambleaRes.data) {
+      const asamblea = asambleaRes.data as any;
+      const participantes = participantesRes.data || [];
+      const total = participantes.length;
+      const acreditados = participantes.filter((p: any) => p.estado_acreditacion === 'acreditado').length;
+      setDashboard({
+        asamblea_id: asambleaId,
+        nombre_edificio: asamblea.nombre_edificio,
+        estado_asamblea: asamblea.estado_asamblea,
+        total_participantes: total,
+        acreditados,
+        porcentaje_quorum: total > 0 ? (acreditados / total) * 100 : 0,
+      });
+    }
+
+    const preguntasMap = new Map<number, any>();
+    (preguntasRes.data || []).forEach((p: any) => preguntasMap.set(p.id, p));
+
+    if (resultadosRes.data) {
+      const normalized = (resultadosRes.data as any[]).map((r) => {
+        const pregunta = preguntasMap.get(r.pregunta_id);
+        return {
+          ...r,
+          texto_pregunta: r.texto_pregunta || pregunta?.texto_pregunta || 'Pregunta',
+          estado_pregunta: r.estado_pregunta || pregunta?.estado || 'Borrador',
+          visible_en_proyeccion: r.visible_en_proyeccion ?? pregunta?.visible_en_proyeccion ?? false,
+        };
+      });
+      setResultados(normalized as VistaResultadoVotacion[]);
+    }
+
     setLoading(false);
   }, [asambleaId]);
 
@@ -36,9 +68,9 @@ const Proyeccion = () => {
     const channel = supabase
       .channel(`proyeccion-${asambleaId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'registro_votos' }, () => fetchData())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'censo_maestro' }, () => fetchData())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'gestion_preguntas' }, () => fetchData())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'config_asambleas' }, () => fetchData())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'participantes_asamblea' }, () => fetchData())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'preguntas' }, () => fetchData())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'asambleas' }, () => fetchData())
       .subscribe();
 
     return () => { supabase.removeChannel(channel); };

@@ -34,40 +34,45 @@ const Asambleas = () => {
   const navigate = useNavigate();
 
   const fetchAsambleas = useCallback(async () => {
-    // Try vista_asambleas first for quorum data
-    let query = supabase.from('vista_asambleas' as any).select('*').order('fecha', { ascending: false });
-
+    let query = supabase.from('asambleas').select('*').order('fecha_asamblea', { ascending: false });
     if (authUser?.role === 'admin_copropiedad' && authUser.copropiedadId) {
-      // vista_asambleas may not have copropiedad_id, fall back to config_asambleas
-      const { data: viewData } = await query;
-      if (viewData && viewData.length > 0) {
-        // Filter by fetching config_asambleas ids for this copropiedad
-        const { data: configData } = await supabase
-          .from('config_asambleas')
-          .select('id')
-          .eq('copropiedad_id', authUser.copropiedadId);
-        const ids = new Set((configData || []).map((c: any) => c.id));
-        const filtered = (viewData as any[]).filter((a: any) => ids.has(a.id));
-        setAsambleas(filtered.map(mapVistaToAsamblea));
-      } else {
-        // Fallback to config_asambleas
-        const { data } = await supabase
-          .from('config_asambleas')
-          .select('*')
-          .eq('copropiedad_id', authUser.copropiedadId)
-          .order('fecha_asamblea', { ascending: false });
-        if (data) setAsambleas(data as unknown as AsambleaConQuorum[]);
-      }
-    } else {
-      const { data } = await query;
-      if (data) {
-        setAsambleas((data as any[]).map(mapVistaToAsamblea));
-      } else {
-        // Fallback
-        const { data: fallback } = await supabase.from('config_asambleas').select('*').order('fecha_asamblea', { ascending: false });
-        if (fallback) setAsambleas(fallback as unknown as AsambleaConQuorum[]);
-      }
+      query = query.eq('copropiedad_id', authUser.copropiedadId);
     }
+
+    const { data } = await query;
+    const baseAsambleas = (data || []).map(mapAsambleaToCardData);
+
+    if (baseAsambleas.length === 0) {
+      setAsambleas([]);
+      setLoading(false);
+      return;
+    }
+
+    const ids = baseAsambleas.map(a => a.id);
+    const { data: participantes } = await supabase
+      .from('participantes_asamblea')
+      .select('asamblea_id, estado_acreditacion')
+      .in('asamblea_id', ids);
+
+    const resumen = new Map<number, { total: number; acreditados: number }>();
+    (participantes || []).forEach((p: any) => {
+      const row = resumen.get(p.asamblea_id) || { total: 0, acreditados: 0 };
+      row.total += 1;
+      if (p.estado_acreditacion === 'acreditado') row.acreditados += 1;
+      resumen.set(p.asamblea_id, row);
+    });
+
+    setAsambleas(baseAsambleas.map((a) => {
+      const r = resumen.get(a.id);
+      if (!r) return a;
+      return {
+        ...a,
+        total_participantes: r.total,
+        acreditados: r.acreditados,
+        porcentaje_quorum: r.total > 0 ? (r.acreditados / r.total) * 100 : 0,
+      };
+    }));
+
     setLoading(false);
   }, [authUser]);
 
@@ -156,7 +161,7 @@ const Asambleas = () => {
   );
 };
 
-function mapVistaToAsamblea(v: any): AsambleaConQuorum {
+function mapAsambleaToCardData(v: any): AsambleaConQuorum {
   return {
     id: v.id,
     asamblea_uuid: v.asamblea_uuid || null,

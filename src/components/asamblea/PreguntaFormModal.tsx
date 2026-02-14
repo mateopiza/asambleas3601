@@ -95,11 +95,11 @@ export default function PreguntaFormModal({ open, onOpenChange, asambleaId, preg
 
     let error;
     if (pregunta) {
-      ({ error } = await supabase.from('gestion_preguntas').update(payload as any).eq('id', pregunta.id));
+      ({ error } = await supabase.from('preguntas').update(payload as any).eq('id', pregunta.id));
     } else {
       payload.orden_presentacion = nextOrden;
       payload.estado = 'Borrador';
-      ({ error } = await supabase.from('gestion_preguntas').insert(payload as any));
+      ({ error } = await supabase.from('preguntas').insert(payload as any));
     }
 
     setSaving(false);

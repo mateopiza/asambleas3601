@@ -36,7 +36,7 @@ export default function EstadoAsambleaControl({ asambleaId, estadoActual, onChan
     if (!nextEstado) return;
     setLoading(true);
     const { error } = await supabase
-      .from('config_asambleas')
+      .from('asambleas')
       .update({ estado_asamblea: nextEstado } as any)
       .eq('id', asambleaId);
     setLoading(false);
