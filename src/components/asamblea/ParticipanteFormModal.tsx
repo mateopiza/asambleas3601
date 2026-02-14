@@ -105,10 +105,10 @@ export default function ParticipanteFormModal({ open, onOpenChange, asambleaId, 
 
     let error;
     if (participante) {
-      ({ error } = await supabase.from('censo_maestro').update(payload as any).eq('id', participante.id));
+      ({ error } = await supabase.from('participantes_asamblea').update(payload as any).eq('id', participante.id));
     } else {
       payload.estado_acreditacion = 'sin_acreditar';
-      ({ error } = await supabase.from('censo_maestro').insert(payload as any));
+      ({ error } = await supabase.from('participantes_asamblea').insert(payload as any));
     }
 
     setSaving(false);

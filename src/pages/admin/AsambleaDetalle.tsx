@@ -23,12 +23,31 @@ const AsambleaDetalle = () => {
 
   const fetchData = useCallback(async () => {
     if (!id) return;
-    const [dashRes, asamRes] = await Promise.all([
-      supabase.from('vista_dashboard_asamblea' as any).select('*').eq('asamblea_id', Number(id)).maybeSingle(),
-      supabase.from('config_asambleas').select('*').eq('id', Number(id)).maybeSingle(),
+    const asambleaId = Number(id);
+
+    const [asamRes, participantesRes] = await Promise.all([
+      supabase.from('asambleas').select('*').eq('id', asambleaId).maybeSingle(),
+      supabase.from('participantes_asamblea').select('estado_acreditacion').eq('asamblea_id', asambleaId),
     ]);
-    if (dashRes.data) setDashboard(dashRes.data as unknown as VistaDashboardAsamblea);
-    if (asamRes.data) setAsamblea(asamRes.data as unknown as ConfigAsamblea);
+
+    if (asamRes.data) {
+      const asambleaData = asamRes.data as unknown as ConfigAsamblea;
+      setAsamblea(asambleaData);
+
+      const participantes = participantesRes.data || [];
+      const total = participantes.length;
+      const acreditados = participantes.filter((p: any) => p.estado_acreditacion === 'acreditado').length;
+
+      setDashboard({
+        asamblea_id: asambleaId,
+        nombre_edificio: asambleaData.nombre_edificio,
+        estado_asamblea: asambleaData.estado_asamblea,
+        total_participantes: total,
+        acreditados,
+        porcentaje_quorum: total > 0 ? (acreditados / total) * 100 : 0,
+      });
+    }
+
     setLoading(false);
   }, [id]);
 

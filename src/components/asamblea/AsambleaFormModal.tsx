@@ -112,10 +112,10 @@ export default function AsambleaFormModal({ open, onOpenChange, asamblea, onSave
 
     let error;
     if (asamblea) {
-      ({ error } = await supabase.from('config_asambleas').update(payload as any).eq('id', asamblea.id));
+      ({ error } = await supabase.from('asambleas').update(payload as any).eq('id', asamblea.id));
     } else {
       payload.estado_asamblea = 'Registro';
-      ({ error } = await supabase.from('config_asambleas').insert(payload as any));
+      ({ error } = await supabase.from('asambleas').insert(payload as any));
     }
 
     setSaving(false);

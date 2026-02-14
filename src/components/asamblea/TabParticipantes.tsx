@@ -27,7 +27,7 @@ export default function TabParticipantes({ asambleaId, copropiedadId }: Props) {
 
   const fetchParticipantes = useCallback(async () => {
     const { data } = await supabase
-      .from('censo_maestro')
+      .from('participantes_asamblea')
       .select('*')
       .eq('asamblea_id', asambleaId)
       .order('nombre_completo', { ascending: true });

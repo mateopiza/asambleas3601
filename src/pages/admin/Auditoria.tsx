@@ -39,7 +39,7 @@ const Auditoria = () => {
       }
     });
     // Fetch assemblies for filter
-    let q = supabase.from('config_asambleas').select('id, nombre_edificio');
+    let q = supabase.from('asambleas').select('id, nombre_edificio');
     if (authUser?.role === 'admin_copropiedad' && authUser.copropiedadId) {
       q = q.eq('copropiedad_id', authUser.copropiedadId);
     }
