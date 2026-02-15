@@ -13,6 +13,7 @@ import Register from "@/pages/Register";
 import Asambleas from "@/pages/admin/Asambleas";
 import AsambleaDetalle from "@/pages/admin/AsambleaDetalle";
 import QRAcreditacion from "@/pages/admin/QRAcreditacion";
+import Votantes from "@/pages/admin/Votantes";
 import Unidades from "@/pages/admin/Unidades";
 import Auditoria from "@/pages/admin/Auditoria";
 import Delegaciones from "@/pages/admin/Delegaciones";
@@ -71,6 +72,7 @@ const App = () => (
               <Route path="asambleas" element={<Asambleas />} />
               <Route path="asamblea/:id" element={<AsambleaDetalle />} />
               <Route path="asamblea/:id/qr" element={<QRAcreditacion />} />
+              <Route path="votantes" element={<Votantes />} />
               <Route path="unidades" element={<Unidades />} />
               <Route path="auditoria" element={<Auditoria />} />
               <Route path="delegaciones" element={<Delegaciones />} />
