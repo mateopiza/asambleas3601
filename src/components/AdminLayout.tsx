@@ -1,5 +1,6 @@
 import { Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
+import VeraChatBubble from '@/components/VeraChatBubble';
 import { useRole } from '@/hooks/useRole';
 import { NavLink } from '@/components/NavLink';
 import {
@@ -153,6 +154,7 @@ export default function AdminLayout() {
           </div>
         </SidebarInset>
       </div>
+      <VeraChatBubble />
     </SidebarProvider>
   );
 }
