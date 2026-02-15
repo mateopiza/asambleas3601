@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Loader2, MessageSquare, Search } from 'lucide-react';
+import { Loader2, MessageSquare, Search, Download } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format } from 'date-fns';
@@ -64,14 +65,37 @@ export default function HistorialConversaciones() {
     );
   }
 
+  const exportCSV = () => {
+    const escape = (v: string) => v.replace(/"/g, '""');
+    const header = 'Rol,Contenido,Canal,Fecha';
+    const rows = filtered.map(c =>
+      `"${escape(c.rol_mensaje)}","${escape(c.contenido)}","${escape(c.canal || '')}","${c.created_at ? new Date(c.created_at).toISOString().slice(0, 10) : ''}"`
+    );
+    const csv = [header, ...rows].join('\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `historial_conversaciones_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div>
       <PageInfoBanner>
         <p>Registro de todas las conversaciones entre el bot VERA y los participantes por WhatsApp. Incluye mensajes del usuario, respuestas del asistente y eventos del sistema.</p>
       </PageInfoBanner>
-      <div className="mb-6 flex items-center gap-2">
-        <MessageSquare className="h-6 w-6 text-primary" />
-        <h1 className="text-2xl font-bold">Historial de Conversaciones</h1>
+      <div className="mb-6 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <MessageSquare className="h-6 w-6 text-primary" />
+          <h1 className="text-2xl font-bold">Historial de Conversaciones</h1>
+        </div>
+        {filtered.length > 0 && (
+          <Button variant="outline" onClick={exportCSV}>
+            <Download className="mr-2 h-4 w-4" /> Exportar CSV
+          </Button>
+        )}
       </div>
 
       <div className="mb-4">

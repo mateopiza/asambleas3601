@@ -37,6 +37,7 @@ const navItems = [
 ];
 
 const superAdminItems = [
+  { title: 'Copropiedad', url: '/admin/copropiedad', icon: Building2, tooltip: 'Configura los datos maestros de tu copropiedad: nombre, NIT, dirección, logo y contacto.' },
   { title: 'Usuarios', url: '/super-admin/usuarios', icon: Settings, tooltip: 'Gestión de usuarios administradores, invitaciones y roles del sistema.' },
   { title: 'Logs', url: '/super-admin/logs', icon: ScrollText, tooltip: 'Visor de logs avanzado con filtros por acción y formato de datos JSON.' },
 ];

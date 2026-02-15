@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
-import { Loader2, CheckCircle2, XCircle, History } from 'lucide-react';
+import { Loader2, CheckCircle2, XCircle, History, Download, FileDown } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { toast } from 'sonner';
@@ -266,15 +266,58 @@ export default function Delegaciones() {
     );
   };
 
+  const exportCSV = () => {
+    const escape = (v: string) => v.replace(/"/g, '""');
+    const header = 'ID,Estado,Propietario,Delegado,Coeficiente,Fecha,Notas Admin';
+    const rows = delegaciones.map(d => {
+      const prop = participantesById[d.propietario_participante_id ?? ''];
+      const del = participantesById[d.delegado_participante_id ?? ''];
+      return `"${escape(d.id)}","${escape(d.estado)}","${escape(prop?.nombre_completo || '')}","${escape(del?.nombre_completo || '')}",${d.coeficiente ?? prop?.coeficiente ?? ''},"${d.created_at ? new Date(d.created_at).toISOString().slice(0, 10) : ''}","${escape(d.notas_admin || '')}"`;
+    });
+    const csv = [header, ...rows].join('\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `delegaciones_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const downloadPlantilla = () => {
+    const header = 'propietario_participante_id,delegado_participante_id,coeficiente,notas_admin';
+    const ejemplo = '"uuid-propietario","uuid-delegado",1.5000,"Delegación autorizada por escrito"';
+    const csv = [header, ejemplo].join('\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'plantilla_delegaciones.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div>
       <PageInfoBanner>
         <p>Las delegaciones permiten que un propietario autorice a otro para votar en su nombre. Al confirmar una delegación, el propietario original queda bloqueado y su coeficiente se transfiere al delegado.</p>
         <p><strong>Flujo:</strong> Pendiente → Confirmar/Rechazar → Se registra en auditoría automáticamente.</p>
       </PageInfoBanner>
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold">Gestión de delegaciones</h1>
-        <p className="text-muted-foreground">Administra solicitudes de delegación y su trazabilidad de auditoría.</p>
+      <div className="mb-6 flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold">Gestión de delegaciones</h1>
+          <p className="text-muted-foreground">Administra solicitudes de delegación y su trazabilidad de auditoría.</p>
+        </div>
+        <div className="flex gap-2">
+          {delegaciones.length > 0 && (
+            <Button variant="outline" onClick={exportCSV}>
+              <Download className="mr-2 h-4 w-4" /> Exportar CSV
+            </Button>
+          )}
+          <Button variant="outline" onClick={downloadPlantilla}>
+            <FileDown className="mr-2 h-4 w-4" /> Plantilla
+          </Button>
+        </div>
       </div>
 
       {loading ? (
