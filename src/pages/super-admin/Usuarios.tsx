@@ -12,11 +12,14 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Loader2, UserPlus, MoreHorizontal, Eye, UserX, RefreshCw, Users2 } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Loader2, UserPlus, MoreHorizontal, Eye, UserX, Users2, Copy, Link as LinkIcon, Clock, CheckCircle2, XCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { useInvitations, useCreateInvitation, type InvitationWithCopropiedad } from '@/hooks/useInvitations';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 
+// ── Types ──
 interface AdminUser {
   user_id: string;
   email: string;
@@ -34,6 +37,7 @@ interface Copropiedad {
   nombre: string;
 }
 
+// ── Helpers ──
 const roleBadges: Record<string, { label: string; className: string }> = {
   super_admin: { label: 'Super Admin', className: 'bg-[hsl(213,52%,18%)] text-white hover:bg-[hsl(213,52%,18%)]' },
   admin: { label: 'Admin', className: 'bg-[hsl(201,79%,36%)] text-white hover:bg-[hsl(201,79%,36%)]' },
@@ -41,22 +45,40 @@ const roleBadges: Record<string, { label: string; className: string }> = {
 };
 
 function getInitials(name: string | null, email: string): string {
-  if (name) {
-    return name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
-  }
+  if (name) return name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
   return email.slice(0, 2).toUpperCase();
 }
 
+function getInvitationStatus(inv: InvitationWithCopropiedad): { label: string; icon: React.ReactNode; className: string } {
+  if (inv.used) return { label: 'Usada', icon: <CheckCircle2 className="h-3.5 w-3.5" />, className: 'border-[hsl(var(--a360-green))] text-[hsl(var(--a360-green))]' };
+  if (new Date(inv.expires_at) < new Date()) return { label: 'Expirada', icon: <XCircle className="h-3.5 w-3.5" />, className: 'border-destructive text-destructive' };
+  return { label: 'Pendiente', icon: <Clock className="h-3.5 w-3.5" />, className: 'border-amber-500 text-amber-600' };
+}
+
+function badge(rol: string) {
+  const b = roleBadges[rol] ?? { label: rol, className: '' };
+  return <Badge className={b.className}>{b.label}</Badge>;
+}
+
+// ── Main component ──
 export default function Usuarios() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [inviteOpen, setInviteOpen] = useState(false);
-  const [drawerUser, setDrawerUser] = useState<AdminUser | null>(null);
-  const [inviteEmail, setInviteEmail] = useState('');
-  const [inviteName, setInviteName] = useState('');
-  const [inviteCopropiedadId, setInviteCopropiedadId] = useState('');
-  const [inviting, setInviting] = useState(false);
 
+  // Invite dialog state
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [inviteEmail, setInviteEmail] = useState('');
+  const [inviteRol, setInviteRol] = useState('admin');
+  const [inviteCopropiedadId, setInviteCopropiedadId] = useState('');
+
+  // Link dialog state
+  const [linkDialogOpen, setLinkDialogOpen] = useState(false);
+  const [generatedLink, setGeneratedLink] = useState('');
+
+  // User detail drawer
+  const [drawerUser, setDrawerUser] = useState<AdminUser | null>(null);
+
+  // Queries
   const { data: admins = [], isLoading } = useQuery<AdminUser[]>({
     queryKey: ['super-admin-users'],
     queryFn: async () => {
@@ -75,36 +97,45 @@ export default function Usuarios() {
     },
   });
 
+  const { data: invitations = [], isLoading: loadingInvitations } = useInvitations();
+  const createInvitation = useCreateInvitation();
+
+  // ── Handlers ──
   const handleInvite = async () => {
-    if (!inviteEmail || !inviteName || !inviteCopropiedadId) {
-      toast({ variant: 'destructive', title: 'Campos requeridos', description: 'Completa todos los campos.' });
+    if (!inviteEmail || !inviteCopropiedadId) {
+      toast({ variant: 'destructive', title: 'Campos requeridos', description: 'Completa el email y la copropiedad.' });
       return;
     }
-    setInviting(true);
-    try {
-      const { data, error } = await supabase.functions.invoke('invite-admin', {
-        body: { email: inviteEmail, nombre: inviteName, copropiedad_id: inviteCopropiedadId },
-      });
-      if (error) throw error;
-      if (data?.error) throw new Error(data.error);
 
-      toast({ title: '✅ Invitación enviada', description: `Invitación enviada a ${inviteEmail}` });
+    try {
+      const result = await createInvitation.mutateAsync({
+        email: inviteEmail,
+        rol: inviteRol,
+        copropiedad_id: inviteCopropiedadId,
+      });
+
+      if (result.token) {
+        const link = `${window.location.origin}/accept-invitation?token=${result.token}`;
+        setGeneratedLink(link);
+        setLinkDialogOpen(true);
+      }
+
       setInviteOpen(false);
       setInviteEmail('');
-      setInviteName('');
+      setInviteRol('admin');
       setInviteCopropiedadId('');
-      queryClient.invalidateQueries({ queryKey: ['super-admin-users'] });
     } catch (err: any) {
       toast({
         variant: 'destructive',
-        title: 'Error al invitar',
-        description: err.message?.includes('FunctionsHttpError') || err.message?.includes('Edge Function')
-          ? 'La Edge Function "invite-admin" no está disponible. Créala en Supabase para habilitar invitaciones.'
-          : err.message || 'Error desconocido',
+        title: 'Error al crear invitación',
+        description: err.message || 'Error desconocido',
       });
-    } finally {
-      setInviting(false);
     }
+  };
+
+  const handleCopyLink = async () => {
+    await navigator.clipboard.writeText(generatedLink);
+    toast({ title: '✅ Link copiado al portapapeles' });
   };
 
   const handleToggleActive = async (user: AdminUser) => {
@@ -122,29 +153,12 @@ export default function Usuarios() {
     }
   };
 
-  const handleResendInvite = async (user: AdminUser) => {
-    try {
-      const { error } = await supabase.functions.invoke('invite-admin', {
-        body: { email: user.email, nombre: user.nombre_completo || '', copropiedad_id: user.copropiedad_id, resend: true },
-      });
-      if (error) throw error;
-      toast({ title: '✅ Invitación reenviada', description: `Se reenvió a ${user.email}` });
-    } catch {
-      toast({ variant: 'destructive', title: 'Error', description: 'No se pudo reenviar. Verifica que la Edge Function esté activa.' });
-    }
-  };
-
-  const badge = (rol: string) => {
-    const b = roleBadges[rol] ?? { label: rol, className: '' };
-    return <Badge className={b.className}>{b.label}</Badge>;
-  };
-
   return (
     <div>
       <div className="mb-6 flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold">Gestión de Usuarios</h1>
-          <p className="text-muted-foreground">Administra los usuarios del sistema</p>
+          <p className="text-muted-foreground">Administra los usuarios e invitaciones del sistema</p>
         </div>
         <Dialog open={inviteOpen} onOpenChange={setInviteOpen}>
           <DialogTrigger asChild>
@@ -153,7 +167,7 @@ export default function Usuarios() {
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Invitar Administrador</DialogTitle>
-              <DialogDescription>Envía una invitación por correo electrónico</DialogDescription>
+              <DialogDescription>Genera un link de invitación para un nuevo administrador</DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-2">
               <div className="space-y-2">
@@ -161,8 +175,14 @@ export default function Usuarios() {
                 <Input type="email" placeholder="admin@ejemplo.com" value={inviteEmail} onChange={e => setInviteEmail(e.target.value)} />
               </div>
               <div className="space-y-2">
-                <Label>Nombre completo</Label>
-                <Input placeholder="Juan Pérez" value={inviteName} onChange={e => setInviteName(e.target.value)} />
+                <Label>Rol</Label>
+                <Select value={inviteRol} onValueChange={setInviteRol}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="admin">Administrador</SelectItem>
+                    <SelectItem value="viewer">Viewer (solo lectura)</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
               <div className="space-y-2">
                 <Label>Copropiedad asignada</Label>
@@ -176,95 +196,210 @@ export default function Usuarios() {
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setInviteOpen(false)}>Cancelar</Button>
-              <Button onClick={handleInvite} disabled={inviting}>
-                {inviting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Enviar Invitación
+              <Button onClick={handleInvite} disabled={createInvitation.isPending}>
+                {createInvitation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Generar Invitación
               </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
       </div>
 
-      {isLoading ? (
-        <div className="flex items-center justify-center py-20">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
-      ) : admins.length === 0 ? (
-        <Card>
-          <CardContent className="flex flex-col items-center justify-center py-12">
-            <Users2 className="mb-4 h-12 w-12 text-muted-foreground" />
-            <p className="text-muted-foreground">No hay usuarios registrados</p>
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="rounded-md border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-12" />
-                <TableHead>Nombre</TableHead>
-                <TableHead>Email</TableHead>
-                <TableHead>Rol</TableHead>
-                <TableHead>Copropiedad</TableHead>
-                <TableHead>Onboarding</TableHead>
-                <TableHead>Fecha</TableHead>
-                <TableHead className="w-12" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {admins.map(u => (
-                <TableRow key={u.user_id} className={!u.activo ? 'opacity-50' : ''}>
-                  <TableCell>
-                    <Avatar className="h-8 w-8">
-                      <AvatarFallback className="text-xs">{getInitials(u.nombre_completo, u.email)}</AvatarFallback>
-                    </Avatar>
-                  </TableCell>
-                  <TableCell className="font-medium">{u.nombre_completo || '—'}</TableCell>
-                  <TableCell className="text-sm text-muted-foreground">{u.email}</TableCell>
-                  <TableCell>{badge(u.rol)}</TableCell>
-                  <TableCell className="text-sm">{u.copropiedad_nombre || '—'}</TableCell>
-                  <TableCell>
-                    {u.onboarding_completado ? (
-                      <Badge variant="outline" className="border-[hsl(var(--a360-green))] text-[hsl(var(--a360-green))]">✓ Listo</Badge>
-                    ) : (
-                      <Badge variant="outline" className="border-amber-500 text-amber-600">⏳ Pendiente</Badge>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-sm text-muted-foreground">
-                    {u.created_at ? format(new Date(u.created_at), 'dd/MM/yy', { locale: es }) : '—'}
-                  </TableCell>
-                  <TableCell>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="h-8 w-8">
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => setDrawerUser(u)}>
-                          <Eye className="mr-2 h-4 w-4" /> Ver detalle
-                        </DropdownMenuItem>
-                        {!u.onboarding_completado && (
-                          <DropdownMenuItem onClick={() => handleResendInvite(u)}>
-                            <RefreshCw className="mr-2 h-4 w-4" /> Reenviar invitación
-                          </DropdownMenuItem>
-                        )}
-                        {u.rol !== 'super_admin' && (
-                          <DropdownMenuItem onClick={() => handleToggleActive(u)} className={u.activo ? 'text-destructive' : ''}>
-                            <UserX className="mr-2 h-4 w-4" />
-                            {u.activo ? 'Desactivar' : 'Activar'}
-                          </DropdownMenuItem>
-                        )}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      )}
+      {/* Link generated dialog */}
+      <Dialog open={linkDialogOpen} onOpenChange={setLinkDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <LinkIcon className="h-5 w-5 text-[hsl(var(--a360-green))]" />
+              ¡Invitación creada!
+            </DialogTitle>
+            <DialogDescription>Comparte este link con el usuario invitado</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 py-2">
+            <div className="flex items-center gap-2">
+              <Input value={generatedLink} readOnly className="font-mono text-xs" />
+              <Button variant="outline" size="icon" onClick={handleCopyLink}>
+                <Copy className="h-4 w-4" />
+              </Button>
+            </div>
+            <p className="text-xs text-muted-foreground">Este link expira en 7 días y solo puede usarse una vez.</p>
+          </div>
+          <DialogFooter>
+            <Button onClick={() => setLinkDialogOpen(false)}>Cerrar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
+      {/* Tabs: Usuarios / Invitaciones */}
+      <Tabs defaultValue="usuarios">
+        <TabsList className="mb-4">
+          <TabsTrigger value="usuarios">Usuarios</TabsTrigger>
+          <TabsTrigger value="invitaciones">
+            Invitaciones
+            {invitations.filter(i => !i.used && new Date(i.expires_at) > new Date()).length > 0 && (
+              <Badge variant="secondary" className="ml-2 text-xs">
+                {invitations.filter(i => !i.used && new Date(i.expires_at) > new Date()).length}
+              </Badge>
+            )}
+          </TabsTrigger>
+        </TabsList>
+
+        {/* ── Tab: Usuarios ── */}
+        <TabsContent value="usuarios">
+          {isLoading ? (
+            <div className="flex items-center justify-center py-20">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            </div>
+          ) : admins.length === 0 ? (
+            <Card>
+              <CardContent className="flex flex-col items-center justify-center py-12">
+                <Users2 className="mb-4 h-12 w-12 text-muted-foreground" />
+                <p className="text-muted-foreground">No hay usuarios registrados</p>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="rounded-md border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-12" />
+                    <TableHead>Nombre</TableHead>
+                    <TableHead>Email</TableHead>
+                    <TableHead>Rol</TableHead>
+                    <TableHead>Copropiedad</TableHead>
+                    <TableHead>Onboarding</TableHead>
+                    <TableHead>Fecha</TableHead>
+                    <TableHead className="w-12" />
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {admins.map(u => (
+                    <TableRow key={u.user_id} className={!u.activo ? 'opacity-50' : ''}>
+                      <TableCell>
+                        <Avatar className="h-8 w-8">
+                          <AvatarFallback className="text-xs">{getInitials(u.nombre_completo, u.email)}</AvatarFallback>
+                        </Avatar>
+                      </TableCell>
+                      <TableCell className="font-medium">{u.nombre_completo || '—'}</TableCell>
+                      <TableCell className="text-sm text-muted-foreground">{u.email}</TableCell>
+                      <TableCell>{badge(u.rol)}</TableCell>
+                      <TableCell className="text-sm">{u.copropiedad_nombre || '—'}</TableCell>
+                      <TableCell>
+                        {u.onboarding_completado ? (
+                          <Badge variant="outline" className="border-[hsl(var(--a360-green))] text-[hsl(var(--a360-green))]">✓ Listo</Badge>
+                        ) : (
+                          <Badge variant="outline" className="border-amber-500 text-amber-600">⏳ Pendiente</Badge>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-sm text-muted-foreground">
+                        {u.created_at ? format(new Date(u.created_at), 'dd/MM/yy', { locale: es }) : '—'}
+                      </TableCell>
+                      <TableCell>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-8 w-8">
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => setDrawerUser(u)}>
+                              <Eye className="mr-2 h-4 w-4" /> Ver detalle
+                            </DropdownMenuItem>
+                            {u.rol !== 'super_admin' && (
+                              <DropdownMenuItem onClick={() => handleToggleActive(u)} className={u.activo ? 'text-destructive' : ''}>
+                                <UserX className="mr-2 h-4 w-4" />
+                                {u.activo ? 'Desactivar' : 'Activar'}
+                              </DropdownMenuItem>
+                            )}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </TabsContent>
+
+        {/* ── Tab: Invitaciones ── */}
+        <TabsContent value="invitaciones">
+          {loadingInvitations ? (
+            <div className="flex items-center justify-center py-20">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            </div>
+          ) : invitations.length === 0 ? (
+            <Card>
+              <CardContent className="flex flex-col items-center justify-center py-12">
+                <LinkIcon className="mb-4 h-12 w-12 text-muted-foreground" />
+                <p className="text-muted-foreground">No hay invitaciones aún</p>
+                <Button className="mt-4" onClick={() => setInviteOpen(true)}>
+                  <UserPlus className="mr-2 h-4 w-4" /> Crear primera invitación
+                </Button>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="rounded-md border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Email</TableHead>
+                    <TableHead>Rol</TableHead>
+                    <TableHead>Copropiedad</TableHead>
+                    <TableHead>Estado</TableHead>
+                    <TableHead>Creada</TableHead>
+                    <TableHead>Expira</TableHead>
+                    <TableHead className="w-12" />
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {invitations.map(inv => {
+                    const status = getInvitationStatus(inv);
+                    const copNombre = (inv.copropiedades as any)?.nombre ?? '—';
+                    const canCopy = !inv.used && new Date(inv.expires_at) > new Date();
+                    return (
+                      <TableRow key={inv.id}>
+                        <TableCell className="text-sm">{inv.email}</TableCell>
+                        <TableCell>{badge(inv.rol)}</TableCell>
+                        <TableCell className="text-sm">{copNombre}</TableCell>
+                        <TableCell>
+                          <Badge variant="outline" className={`${status.className} gap-1`}>
+                            {status.icon} {status.label}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-sm text-muted-foreground">
+                          {format(new Date(inv.created_at), 'dd/MM/yy', { locale: es })}
+                        </TableCell>
+                        <TableCell className="text-sm text-muted-foreground">
+                          {format(new Date(inv.expires_at), 'dd/MM/yy', { locale: es })}
+                        </TableCell>
+                        <TableCell>
+                          {canCopy && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8"
+                              onClick={async () => {
+                                const link = `${window.location.origin}/accept-invitation?token=${inv.token}`;
+                                await navigator.clipboard.writeText(link);
+                                toast({ title: '✅ Link copiado' });
+                              }}
+                            >
+                              <Copy className="h-4 w-4" />
+                            </Button>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </TabsContent>
+      </Tabs>
+
+      {/* User detail drawer */}
       <Sheet open={!!drawerUser} onOpenChange={() => setDrawerUser(null)}>
         <SheetContent className="w-[400px] sm:w-[400px]">
           <SheetHeader>
