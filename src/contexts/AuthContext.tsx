@@ -33,16 +33,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [loading, setLoading] = useState(true);
 
   const fetchUserProfile = async (user: User): Promise<AuthUser | null> => {
-    const { data, error } = await supabase.rpc('get_my_profile');
-    if (error || !data) return null;
-    const profile = data as any;
-    return {
-      user,
-      role: profile.rol as AppRole,
-      copropiedadId: profile.copropiedad_id,
-      nombre_completo: profile.nombre_completo,
-      onboarding_completado: profile.onboarding_completado ?? false,
-    };
+    try {
+      const { data, error } = await supabase.rpc('get_my_profile');
+      if (error) {
+        console.error('[AuthContext] get_my_profile RPC error:', error.message);
+        return null;
+      }
+      if (!data) {
+        console.warn('[AuthContext] get_my_profile returned null — no user_profiles row for user:', user.id);
+        return null;
+      }
+      const profile = data as any;
+      return {
+        user,
+        role: profile.rol as AppRole,
+        copropiedadId: profile.copropiedad_id,
+        nombre_completo: profile.nombre_completo,
+        onboarding_completado: profile.onboarding_completado ?? false,
+      };
+    } catch (e: any) {
+      console.error('[AuthContext] fetchUserProfile exception:', e.message);
+      return null;
+    }
   };
 
   useEffect(() => {

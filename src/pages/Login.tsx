@@ -13,9 +13,10 @@ const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [loginAttempted, setLoginAttempted] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { authUser } = useAuth();
+  const { session, authUser, loading: authLoading } = useAuth();
 
   // Redirect when authUser is set (after AuthContext processes the session)
   useEffect(() => {
@@ -28,9 +29,23 @@ const Login = () => {
     }
   }, [authUser, navigate]);
 
+  // Detect when session exists but profile is null (no user_profiles row)
+  useEffect(() => {
+    if (loginAttempted && session && !authLoading && !authUser) {
+      toast({
+        variant: 'destructive',
+        title: 'Perfil no encontrado',
+        description: 'Tu cuenta existe pero no tiene un perfil en la base de datos. Contacta al administrador o verifica que la migración se haya ejecutado correctamente.',
+      });
+      setLoginAttempted(false);
+      setLoading(false);
+    }
+  }, [session, authUser, authLoading, loginAttempted, toast]);
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    setLoginAttempted(true);
 
     const { error } = await supabase.auth.signInWithPassword({ email, password });
 
@@ -40,10 +55,9 @@ const Login = () => {
         title: 'Error de autenticación',
         description: 'Credenciales inválidas. Intente de nuevo.',
       });
+      setLoginAttempted(false);
     }
 
-    // Always reset loading — AuthContext's onAuthStateChange will handle
-    // the redirect via the useEffect above once authUser is set.
     setLoading(false);
   };
 
