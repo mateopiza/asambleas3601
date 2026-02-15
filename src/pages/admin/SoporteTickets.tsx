@@ -3,8 +3,9 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Loader2, TicketCheck, Search } from 'lucide-react';
+import { Loader2, TicketCheck, Search, Download, FileDown } from 'lucide-react';
 import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format } from 'date-fns';
@@ -75,14 +76,55 @@ export default function SoporteTickets() {
     );
   }
 
+  const exportCSV = () => {
+    const escape = (v: string) => v.replace(/"/g, '""');
+    const header = 'Asunto,Descripcion,Estado,Prioridad,Fecha';
+    const rows = filtered.map(t =>
+      `"${escape(t.asunto)}","${escape(t.descripcion || '')}","${escape(t.estado)}","${escape(t.prioridad)}","${t.created_at ? new Date(t.created_at).toISOString().slice(0, 10) : ''}"`
+    );
+    const csv = [header, ...rows].join('\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `soporte_tickets_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const downloadPlantilla = () => {
+    const header = 'asunto,descripcion,estado,prioridad';
+    const ejemplo = '"Problema con votación","No puedo emitir mi voto en la pregunta 3","abierto","alta"';
+    const csv = [header, ejemplo].join('\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'plantilla_soporte_tickets.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div>
       <PageInfoBanner>
         <p>Los tickets de soporte son generados por los participantes durante la asamblea a través del bot VERA. Aquí puedes consultar su estado y prioridad.</p>
       </PageInfoBanner>
-      <div className="mb-6 flex items-center gap-2">
-        <TicketCheck className="h-6 w-6 text-primary" />
-        <h1 className="text-2xl font-bold">Tickets de Soporte</h1>
+      <div className="mb-6 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <TicketCheck className="h-6 w-6 text-primary" />
+          <h1 className="text-2xl font-bold">Tickets de Soporte</h1>
+        </div>
+        <div className="flex gap-2">
+          {filtered.length > 0 && (
+            <Button variant="outline" onClick={exportCSV}>
+              <Download className="mr-2 h-4 w-4" /> Exportar CSV
+            </Button>
+          )}
+          <Button variant="outline" onClick={downloadPlantilla}>
+            <FileDown className="mr-2 h-4 w-4" /> Plantilla
+          </Button>
+        </div>
       </div>
 
       <div className="mb-4 flex flex-col gap-3 sm:flex-row">
