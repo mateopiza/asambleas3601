@@ -23,15 +23,15 @@ ALTER TABLE public.invitations ENABLE ROW LEVEL SECURITY;
 -- RLS: Solo super_admin puede ver/crear invitaciones
 CREATE POLICY "super_admin_select_invitations"
   ON public.invitations FOR SELECT TO authenticated
-  USING (public.has_role(auth.uid(), 'super_admin'));
+  USING (public.has_role(auth.uid(), 'super_admin'::app_role));
 
 CREATE POLICY "super_admin_insert_invitations"
   ON public.invitations FOR INSERT TO authenticated
-  WITH CHECK (public.has_role(auth.uid(), 'super_admin'));
+  WITH CHECK (public.has_role(auth.uid(), 'super_admin'::app_role));
 
 CREATE POLICY "super_admin_update_invitations"
   ON public.invitations FOR UPDATE TO authenticated
-  USING (public.has_role(auth.uid(), 'super_admin'));
+  USING (public.has_role(auth.uid(), 'super_admin'::app_role));
 
 -- 2. RPC: create_invitation (solo super_admin)
 CREATE OR REPLACE FUNCTION public.create_invitation(
@@ -49,7 +49,7 @@ DECLARE
   v_id UUID;
 BEGIN
   -- Validar que el caller sea super_admin
-  IF NOT public.has_role(auth.uid(), 'super_admin') THEN
+  IF NOT public.has_role(auth.uid(), 'super_admin'::app_role) THEN
     RETURN json_build_object('error', 'No autorizado');
   END IF;
 
