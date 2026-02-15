@@ -1,115 +1,101 @@
-# Analisis de Compatibilidad: Migracion Consolidada vs Frontend
 
-## Veredicto General
 
-La migracion esta **muy cerca** de ser funcional, pero tiene **7 incompatibilidades** que romperian el frontend si se ejecuta tal cual. Todas son corregibles con cambios menores en el SQL.
+# Mejora UX del Login + Tipos de Unidad Configurables por Super Admin
 
----
+## Resumen
 
-## Incompatibilidades Encontradas
-
-### 1. `audit_logs.user_id` vs `usuario_id`
-
-**El problema:** La migracion define la columna como `user_id`, pero el frontend la referencia como `usuario_id` en multiples archivos:
-
-- `TabPreguntas.tsx` inserta con `usuario_id`
-- `Delegaciones.tsx` inserta con `usuario_id`
-- `Auditoria.tsx` lee `usuario_id`
-- `Logs.tsx` lee `usuario_id`
-- `database.ts` define `usuario_id`
-
-**Solucion:** Renombrar la columna en el SQL de `user_id` a `usuario_id`, o agregar un alias/columna adicional.
+Tres mejoras principales: (1) rediseno visual del login, (2) sistema de tipos de unidad configurables por el super admin, y (3) mejoras al flujo de exportacion/importacion CSV de unidades.
 
 ---
 
-### 2. `soporte_tickets` - Columnas diferentes
+## 1. Rediseno Visual del Login (`src/pages/Login.tsx`)
 
-**El problema:** La migracion usa `motivo`, `nivel` (ENUM: NORMAL/URGENTE), `estado` (ENUM: ABIERTO/EN_PROCESO/CERRADO). El frontend espera:
+El login actual es una tarjeta simple centrada sobre fondo gris. Se mejorara para alinearlo con la identidad visual de Asamblea360:
 
-- `asunto` (TEXT) - no `motivo`
-- `descripcion` (TEXT) - no existe en la migracion
-- `prioridad` (TEXT: baja/media/alta) - no `nivel`
-- `estado` (TEXT: abierto/en_proceso/cerrado) - en minusculas, no ENUM mayusculas
+- **Fondo con gradiente** azul oscuro (igual que Register y Onboarding) en lugar del gris plano
+- **Ilustracion lateral** (split layout en desktop): panel izquierdo con branding, beneficios clave y decoracion visual; panel derecho con el formulario
+- **Mejoras al formulario**: icono de mostrar/ocultar contrasena, animaciones sutiles de entrada con framer-motion, tipografia Montserrat/Roboto segun jerarquia
+- **Footer sutil** con enlace a la landing y marca S360T
+- **Mobile**: layout de una sola columna con el branding arriba y formulario abajo
 
-**Solucion:** Reemplazar la tabla `soporte_tickets` en el SQL con las columnas que espera el frontend: `asunto`, `descripcion`, `prioridad` (TEXT con CHECK), `estado` (TEXT con CHECK en minusculas).
-
----
-
-### 3. `delegaciones` - Nombres de FK diferentes
-
-**El problema:** La migracion define `participante_id_propietario`, pero el frontend usa `propietario_participante_id`. Lo mismo con `delegado_participante_id` (este si coincide).
-
-**Solucion:** Renombrar `participante_id_propietario` a `propietario_participante_id` en el SQL.
+**Archivo a modificar:** `src/pages/Login.tsx`
 
 ---
 
-### 4. `delegaciones` - Columnas NOT NULL que el frontend no provee
+## 2. Tipos de Unidad Configurables por Super Admin
 
-**El problema:** La migracion tiene `nombre_delegado`, `cedula_delegado`, `correo_delegado` como NOT NULL y `tipo` NOT NULL. El frontend no gestiona esos campos (son del backend n8n).
+Actualmente los tipos de unidad estan hardcodeados en el frontend (`apartamento`, `penthouse`, `local_comercial`, etc.). El super admin necesita poder definir tipos personalizados como "Apartamento con cuarto util", "Garaje doble", etc.
 
-**Solucion:** Cambiar esas columnas a nullable (quitar NOT NULL) ya que el frontend solo lee/actualiza `estado` y `notas_admin`.
+**Enfoque visual (sin cambiar BD):** Se almacenaran los tipos personalizados como configuracion dentro de la tabla `copropiedades`, en una columna JSON existente o nueva. Esto evita crear tablas adicionales.
 
----
+### Implementacion
 
-### 5. `user_profiles.id` vs `user_id`
+- **Nuevo componente:** `src/components/unidades/TiposUnidadConfig.tsx` - Panel de gestion de tipos personalizados
+  - Lista editable de tipos con nombre y descripcion corta
+  - Botones para agregar, editar, eliminar tipos
+  - Se guarda como array JSON en `copropiedades.tipos_unidad_json` (campo opcional, si no existe se usan los tipos por defecto)
+  - Solo visible para `super_admin`
 
-**El problema:** La migracion define la PK como `id`, pero `Usuarios.tsx` hace `.eq('user_id', user.user_id)` al actualizar el toggle activo. El RPC `list_admins` retorna `up.id` pero lo aliasa como `user_id` en el RETURNS TABLE, asi que las lecturas estan bien. Solo el UPDATE directo falla.
+- **Modificar:** `src/components/unidades/UnidadFormModal.tsx`
+  - El selector de tipo leera primero los tipos personalizados de la copropiedad
+  - Si no hay tipos personalizados, usa los tipos por defecto hardcodeados como fallback
 
-**Solucion:** Opcion A: Cambiar la columna PK a `user_id` en el SQL. Opcion B (mas facil): Cambiar el frontend de `.eq('user_id', ...)` a `.eq('id', ...)`. Recomiendo **Opcion B** ya que es un solo cambio en el frontend.
+- **Modificar:** `src/pages/admin/Unidades.tsx`
+  - Agregar boton "Configurar tipos" (solo para super_admin) que abre el panel de configuracion
+  - Los badges de tipo mostraran los labels personalizados
 
----
-
-### 6. `invitations.created_by` vs `invited_by`
-
-**El problema:** La migracion usa `invited_by`, pero `database.ts` define el tipo con `created_by`. Sin embargo, el frontend no consulta esta columna directamente (solo via RPCs), asi que en la practica no rompe.
-
-**Solucion:** Cambiar `invited_by` a `created_by` en el SQL por consistencia, o actualizar el tipo en `database.ts`. Es cosmetico.
-
----
-
-### 7. `accept_invitation` - `onboarding_completado = false`
-
-**El problema:** La migracion establece `onboarding_completado = false` en `accept_invitation()`, lo que haria que el usuario sea redirigido a Onboarding despues de aceptar la invitacion. Sin embargo, el frontend ya recopila todos los datos necesarios (nombre, telefono, cargo) en el formulario de `AcceptInvitation.tsx` y redirige directo a `/admin/asambleas`.
-
-**Solucion:** Cambiar a `onboarding_completado = true` en la funcion `accept_invitation()` del SQL.
+### Nota sobre BD
+Esto requiere que la tabla `copropiedades` tenga una columna `tipos_unidad_json JSONB DEFAULT NULL`. Si no existe, el frontend simplemente usa los tipos por defecto. Se proporcionara el SQL para agregar la columna opcionalmente.
 
 ---
 
-## Nota sobre Seguridad: `has_role` y `user_roles`
+## 3. Mejoras a Exportacion/Importacion CSV
 
-La migracion usa `has_role()` que consulta `user_profiles.rol` en vez de la tabla separada `user_roles`. Esto funciona, pero las mejores practicas de seguridad recomiendan una tabla separada para roles. La migracion **no crea la tabla `user_roles**` aunque el frontend la tiene definida en `database.ts`. Dado que ningun codigo frontend consulta `user_roles` directamente (todo pasa por RPCs y `has_role`), esto funciona en la practica pero es un punto a considerar a futuro.
+### Exportacion mejorada (`src/pages/admin/Unidades.tsx`)
+- Incluir todos los campos (telefono, email) en la exportacion
+- Nombre del archivo con el nombre de la copropiedad si esta disponible
 
----
+### Importacion mejorada (`src/components/unidades/ImportarUnidadesCSVModal.tsx`)
+- Mostrar errores detallados por fila (duplicados, coeficientes invalidos)
+- Validar que los tipos del CSV coincidan con los tipos configurados
+- Preview mejorado con indicadores de color (verde=valido, rojo=error)
+- Opcion de "modo upsert": si el codigo ya existe, actualizar en lugar de fallar
 
-## Elementos que SI son compatibles (sin cambios)
-
-- `copropiedades` - Columnas coinciden perfectamente
-- `asambleas` - Todos los campos del frontend estan presentes
-- `participantes_asamblea` - Compatible (tiene campos extras del backend, sin conflicto)
-- `preguntas` - Compatible (opciones_json es JSONB en SQL, se maneja en frontend)
-- `unidades` - Compatible (campos extras del backend no molestan)
-- `preguntas_con_resultados` (vista) - Coincide con lo que espera `usePreguntas.ts`
-- RPCs: `get_my_profile`, `complete_onboarding`, `list_admins`, `create_invitation`, `validate_invitation_token`, `cerrar_ronda_con_abstenciones` - Firmas compatibles
-- `handle_new_user` trigger - Correcto
-- RLS policies - Estructura correcta
-- Grants - Correctos
+### Plantilla CSV
+- La plantilla descargable incluira los tipos personalizados de la copropiedad en una nota
+- Agregar fila de ejemplo mas completa
 
 ---
 
-## Resumen de cambios necesarios en el SQL
+## Secuencia de Implementacion
 
 ```text
-1. audit_logs:        user_id → usuario_id
-2. soporte_tickets:   motivo → asunto, agregar descripcion, nivel → prioridad, valores en minuscula
-3. delegaciones:      participante_id_propietario → propietario_participante_id
-4. delegaciones:      nombre_delegado, cedula_delegado, correo_delegado, tipo → nullable
-5. user_profiles:     id está bien, cambiar frontend (.eq('id', ...)) - cambio minimo
-6. invitations:       invited_by → created_by (cosmetico)
-7. accept_invitation: onboarding_completado = false → true
+1. Login.tsx          - Rediseno visual completo
+2. TiposUnidadConfig  - Nuevo componente de configuracion
+3. UnidadFormModal     - Integrar tipos dinamicos
+4. Unidades.tsx        - Boton configurar tipos + mejoras export
+5. ImportarCSVModal    - Validacion mejorada + upsert
 ```
 
-Una vez hagas estos 7 ajustes en el SQL y lo ejecutes, el frontend deberia funcionar sin problemas. Si prefieres, puedo generar el SQL corregido completo como un documento.  
-  
-  
-  
-ENTREGAME EL SQL COMPATIBLE CON SUPABASE PARA ESTO
+---
+
+## Detalles Tecnicos
+
+### Archivos a crear
+- `src/components/unidades/TiposUnidadConfig.tsx`
+
+### Archivos a modificar
+- `src/pages/Login.tsx` (rediseno completo)
+- `src/pages/admin/Unidades.tsx` (boton config tipos, mejora export)
+- `src/components/unidades/UnidadFormModal.tsx` (tipos dinamicos)
+- `src/components/unidades/ImportarUnidadesCSVModal.tsx` (validacion mejorada)
+
+### SQL opcional (para ejecutar en Supabase)
+```sql
+ALTER TABLE copropiedades 
+ADD COLUMN IF NOT EXISTS tipos_unidad_json JSONB DEFAULT NULL;
+```
+
+### Dependencias
+No se requieren nuevas dependencias. Se usan framer-motion (ya instalado) para animaciones del login.
+
