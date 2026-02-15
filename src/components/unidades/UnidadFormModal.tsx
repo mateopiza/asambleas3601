@@ -8,22 +8,12 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
 import { z } from 'zod';
-import type { Unidad, TipoUnidad, Copropiedad } from '@/types/database';
-
-const TIPOS_UNIDAD: TipoUnidad[] = ['apartamento', 'penthouse', 'local_comercial', 'parqueadero', 'deposito', 'oficina'];
-
-const TIPO_LABELS: Record<TipoUnidad, string> = {
-  apartamento: 'Apartamento',
-  penthouse: 'Penthouse',
-  local_comercial: 'Local Comercial',
-  parqueadero: 'Parqueadero',
-  deposito: 'Depósito',
-  oficina: 'Oficina',
-};
+import type { Unidad, Copropiedad } from '@/types/database';
+import { DEFAULT_TIPOS, type TipoUnidadCustom } from './TiposUnidadConfig';
 
 const unidadSchema = z.object({
   codigo: z.string().trim().min(1, 'Requerido').max(50),
-  tipo: z.enum(['apartamento', 'penthouse', 'local_comercial', 'parqueadero', 'deposito', 'oficina']),
+  tipo: z.string().min(1, 'Requerido'),
   propietario_nombre: z.string().max(200).optional().or(z.literal('')),
   propietario_telefono: z.string().max(20).optional().or(z.literal('')),
   propietario_email: z.string().email('Email inválido').max(255).optional().or(z.literal('')),
@@ -36,16 +26,17 @@ interface Props {
   unidad?: Unidad | null;
   copropiedadId?: string | null;
   onSaved: () => void;
+  customTipos?: TipoUnidadCustom[];
 }
 
-export default function UnidadFormModal({ open, onOpenChange, unidad, copropiedadId, onSaved }: Props) {
+export default function UnidadFormModal({ open, onOpenChange, unidad, copropiedadId, onSaved, customTipos }: Props) {
   const { authUser } = useAuth();
   const [saving, setSaving] = useState(false);
   const [copropiedades, setCopropiedades] = useState<Copropiedad[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [form, setForm] = useState({
     codigo: '',
-    tipo: 'apartamento' as TipoUnidad,
+    tipo: 'apartamento' as string,
     propietario_nombre: '',
     propietario_telefono: '',
     propietario_email: '',
@@ -171,8 +162,8 @@ export default function UnidadFormModal({ open, onOpenChange, unidad, copropieda
               <Select value={form.tipo} onValueChange={v => handleChange('tipo', v)}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {TIPOS_UNIDAD.map(t => (
-                    <SelectItem key={t} value={t}>{TIPO_LABELS[t]}</SelectItem>
+                  {(customTipos && customTipos.length > 0 ? customTipos : DEFAULT_TIPOS).map(t => (
+                    <SelectItem key={t.key} value={t.key}>{t.label}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>

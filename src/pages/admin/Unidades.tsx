@@ -7,19 +7,11 @@ import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Loader2, Plus, Upload, Pencil, Search, HomeIcon, Download, CheckCircle2, AlertTriangle } from 'lucide-react';
-import type { Unidad, TipoUnidad } from '@/types/database';
+import { Loader2, Plus, Upload, Pencil, Search, HomeIcon, Download, CheckCircle2, AlertTriangle, Settings2 } from 'lucide-react';
+import type { Unidad } from '@/types/database';
 import UnidadFormModal from '@/components/unidades/UnidadFormModal';
 import ImportarUnidadesCSVModal from '@/components/unidades/ImportarUnidadesCSVModal';
-
-const TIPO_LABELS: Record<TipoUnidad, string> = {
-  apartamento: 'Apartamento',
-  penthouse: 'Penthouse',
-  local_comercial: 'Local Comercial',
-  parqueadero: 'Parqueadero',
-  deposito: 'Depósito',
-  oficina: 'Oficina',
-};
+import TiposUnidadConfig, { DEFAULT_TIPOS, type TipoUnidadCustom } from '@/components/unidades/TiposUnidadConfig';
 
 const Unidades = () => {
   const { authUser } = useAuth();
@@ -28,9 +20,16 @@ const Unidades = () => {
   const [search, setSearch] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [csvModalOpen, setCsvModalOpen] = useState(false);
+  const [tiposModalOpen, setTiposModalOpen] = useState(false);
   const [editingUnidad, setEditingUnidad] = useState<Unidad | null>(null);
+  const [customTipos, setCustomTipos] = useState<TipoUnidadCustom[]>([]);
 
   const copropiedadId = authUser?.copropiedadId || '';
+
+  // Build label map from custom tipos or defaults
+  const tiposMap = (customTipos.length > 0 ? customTipos : DEFAULT_TIPOS).reduce<Record<string, string>>(
+    (acc, t) => { acc[t.key] = t.label; return acc; }, {}
+  );
 
   const fetchUnidades = useCallback(async () => {
     let query = supabase.from('unidades').select('*').order('codigo');
@@ -41,6 +40,21 @@ const Unidades = () => {
     if (data) setUnidades(data as unknown as Unidad[]);
     setLoading(false);
   }, [authUser, copropiedadId]);
+
+  // Fetch custom tipos from copropiedad
+  useEffect(() => {
+    if (!copropiedadId) return;
+    supabase
+      .from('copropiedades')
+      .select('tipos_unidad_json')
+      .eq('id', copropiedadId)
+      .single()
+      .then(({ data }) => {
+        if (data && (data as any).tipos_unidad_json) {
+          setCustomTipos((data as any).tipos_unidad_json as TipoUnidadCustom[]);
+        }
+      });
+  }, [copropiedadId]);
 
   useEffect(() => { fetchUnidades(); }, [fetchUnidades]);
 
@@ -58,7 +72,7 @@ const Unidades = () => {
     const escape = (v: string) => v.replace(/"/g, '""');
     const header = 'Codigo,Tipo,Propietario,Telefono,Email,Coeficiente';
     const rows = filtered.map(u =>
-      `"${escape(u.codigo)}","${escape(TIPO_LABELS[u.tipo] || u.tipo)}","${escape(u.propietario_nombre || '')}","${escape(u.propietario_telefono || '')}","${escape(u.propietario_email || '')}",${u.coeficiente.toFixed(4)}`
+      `"${escape(u.codigo)}","${escape(tiposMap[u.tipo] || u.tipo)}","${escape(u.propietario_nombre || '')}","${escape(u.propietario_telefono || '')}","${escape(u.propietario_email || '')}",${u.coeficiente.toFixed(4)}`
     );
     const csv = [header, ...rows].join('\n');
     const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
@@ -79,6 +93,7 @@ const Unidades = () => {
   }
 
   const isReadOnly = authUser?.role === 'viewer';
+  const isSuperAdmin = authUser?.role === 'super_admin';
 
   return (
     <div>
@@ -87,7 +102,7 @@ const Unidades = () => {
           <h1 className="text-2xl font-bold">Unidades</h1>
           <p className="text-muted-foreground">Catálogo de inmuebles de la copropiedad</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap justify-end">
           {unidades.length > 0 && (
             <Button variant="outline" onClick={exportCSV}>
               <Download className="mr-2 h-4 w-4" /> Exportar CSV
@@ -95,6 +110,11 @@ const Unidades = () => {
           )}
           {!isReadOnly && (
             <>
+              {isSuperAdmin && copropiedadId && (
+                <Button variant="outline" onClick={() => setTiposModalOpen(true)}>
+                  <Settings2 className="mr-2 h-4 w-4" /> Configurar tipos
+                </Button>
+              )}
               <Button variant="outline" onClick={() => setCsvModalOpen(true)}>
                 <Upload className="mr-2 h-4 w-4" /> Importar CSV
               </Button>
@@ -142,7 +162,7 @@ const Unidades = () => {
                 <TableRow key={u.id}>
                   <TableCell className="font-medium">{u.codigo}</TableCell>
                   <TableCell>
-                    <Badge variant="outline">{TIPO_LABELS[u.tipo] || u.tipo}</Badge>
+                    <Badge variant="outline">{tiposMap[u.tipo] || u.tipo}</Badge>
                   </TableCell>
                   <TableCell>{u.propietario_nombre || '—'}</TableCell>
                   <TableCell className="text-right">{u.coeficiente.toFixed(4)}</TableCell>
@@ -195,6 +215,7 @@ const Unidades = () => {
         unidad={editingUnidad}
         copropiedadId={copropiedadId}
         onSaved={fetchUnidades}
+        customTipos={customTipos}
       />
 
       {copropiedadId && (
@@ -203,6 +224,16 @@ const Unidades = () => {
           onOpenChange={setCsvModalOpen}
           copropiedadId={copropiedadId}
           onSaved={fetchUnidades}
+        />
+      )}
+
+      {copropiedadId && (
+        <TiposUnidadConfig
+          open={tiposModalOpen}
+          onOpenChange={setTiposModalOpen}
+          copropiedadId={copropiedadId}
+          initialTipos={customTipos}
+          onSaved={setCustomTipos}
         />
       )}
     </div>
