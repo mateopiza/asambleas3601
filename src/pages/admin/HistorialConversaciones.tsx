@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
+import PageInfoBanner from '@/components/PageInfoBanner';
 
 interface ConversationHistory {
   id: string;
@@ -65,6 +66,9 @@ export default function HistorialConversaciones() {
 
   return (
     <div>
+      <PageInfoBanner>
+        <p>Registro de todas las conversaciones entre el bot VERA y los participantes por WhatsApp. Incluye mensajes del usuario, respuestas del asistente y eventos del sistema.</p>
+      </PageInfoBanner>
       <div className="mb-6 flex items-center gap-2">
         <MessageSquare className="h-6 w-6 text-primary" />
         <h1 className="text-2xl font-bold">Historial de Conversaciones</h1>

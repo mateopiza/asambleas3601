@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Loader2, QrCode, Users2, CalendarDays } from 'lucide-react';
+import PageInfoBanner from '@/components/PageInfoBanner';
 
 interface AsambleaResumen {
   id: string;
@@ -55,6 +56,10 @@ const Votantes = () => {
 
   return (
     <div>
+      <PageInfoBanner>
+        <p>Centro de acreditación de votantes. Selecciona una asamblea y usa el escáner QR para habilitar a cada participante. Solo los participantes acreditados podrán votar.</p>
+        <p><strong>Seguridad:</strong> El QR contiene un token único por participante que solo puede ser leído desde esta aplicación.</p>
+      </PageInfoBanner>
       <div className="mb-6">
         <h1 className="text-2xl font-bold">Votantes & Acreditación QR</h1>
         <p className="text-muted-foreground">

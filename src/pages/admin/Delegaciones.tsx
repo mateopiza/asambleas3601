@@ -12,6 +12,7 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { toast } from 'sonner';
 import type { AuditLog, Delegacion } from '@/types/database';
+import PageInfoBanner from '@/components/PageInfoBanner';
 
 type EstadoDelegacion = 'PENDIENTE' | 'CONFIRMADO' | 'RECHAZADO';
 type AccionDelegacion = 'CONFIRMAR' | 'RECHAZAR';
@@ -267,6 +268,10 @@ export default function Delegaciones() {
 
   return (
     <div>
+      <PageInfoBanner>
+        <p>Las delegaciones permiten que un propietario autorice a otro para votar en su nombre. Al confirmar una delegación, el propietario original queda bloqueado y su coeficiente se transfiere al delegado.</p>
+        <p><strong>Flujo:</strong> Pendiente → Confirmar/Rechazar → Se registra en auditoría automáticamente.</p>
+      </PageInfoBanner>
       <div className="mb-6">
         <h1 className="text-2xl font-bold">Gestión de delegaciones</h1>
         <p className="text-muted-foreground">Administra solicitudes de delegación y su trazabilidad de auditoría.</p>

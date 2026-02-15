@@ -10,6 +10,7 @@ import { Loader2, FileText, Download, ChevronLeft, ChevronRight } from 'lucide-r
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import type { AuditLog } from '@/types/database';
+import PageInfoBanner from '@/components/PageInfoBanner';
 
 const PAGE_SIZE = 50;
 
@@ -92,6 +93,9 @@ const Auditoria = () => {
 
   return (
     <div>
+      <PageInfoBanner>
+        <p>Registro completo de todas las acciones realizadas en el sistema. Puedes filtrar por tipo de acción, asamblea y rango de fechas. Exporta el resultado a CSV para informes.</p>
+      </PageInfoBanner>
       <div className="mb-6 flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold">Auditoría</h1>

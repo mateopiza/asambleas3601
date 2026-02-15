@@ -19,6 +19,7 @@ import Auditoria from "@/pages/admin/Auditoria";
 import Delegaciones from "@/pages/admin/Delegaciones";
 import SoporteTickets from "@/pages/admin/SoporteTickets";
 import HistorialConversaciones from "@/pages/admin/HistorialConversaciones";
+import Convocatoria from "@/pages/admin/Convocatoria";
 import Proyeccion from "@/pages/Proyeccion";
 import LandingPage from "@/pages/LandingPage";
 import AcceptInvitation from "@/pages/AcceptInvitation";
@@ -74,6 +75,7 @@ const App = () => (
               <Route path="asamblea/:id/qr" element={<QRAcreditacion />} />
               <Route path="votantes" element={<Votantes />} />
               <Route path="unidades" element={<Unidades />} />
+              <Route path="convocatoria" element={<Convocatoria />} />
               <Route path="auditoria" element={<Auditoria />} />
               <Route path="delegaciones" element={<Delegaciones />} />
               <Route path="soporte" element={<SoporteTickets />} />

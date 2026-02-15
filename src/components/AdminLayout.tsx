@@ -16,29 +16,35 @@ import {
   SidebarTrigger,
   SidebarInset,
 } from '@/components/ui/sidebar';
-import { Building2, CalendarDays, Home as HomeIcon, FileText, LogOut, Shield, Users2, TicketCheck, MessageSquare, Settings, ScrollText, QrCode } from 'lucide-react';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
+import { Building2, CalendarDays, Home as HomeIcon, FileText, LogOut, Shield, Users2, TicketCheck, MessageSquare, Settings, ScrollText, QrCode, Mail, HelpCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
 const navItems = [
-  { title: 'Asambleas', url: '/admin/asambleas', icon: CalendarDays },
-  { title: 'Propietarios', url: '/admin/unidades', icon: HomeIcon },
-  { title: 'Votantes / QR', url: '/admin/votantes', icon: QrCode },
-  { title: 'Delegaciones', url: '/admin/delegaciones', icon: Users2 },
-  { title: 'Soporte', url: '/admin/soporte', icon: TicketCheck },
-  { title: 'Historial', url: '/admin/historial', icon: MessageSquare },
-  { title: 'Auditoría', url: '/admin/auditoria', icon: FileText },
+  { title: 'Asambleas', url: '/admin/asambleas', icon: CalendarDays, tooltip: 'Crea, programa y gestiona las asambleas de tu copropiedad. Configura fecha, quórum y estado.' },
+  { title: 'Propietarios', url: '/admin/unidades', icon: HomeIcon, tooltip: 'Catálogo de unidades inmobiliarias con propietarios, coeficientes y tipos configurables.' },
+  { title: 'Votantes / QR', url: '/admin/votantes', icon: QrCode, tooltip: 'Centro de acreditación: escanea el QR de cada participante para habilitarlo en la votación.' },
+  { title: 'Convocatoria', url: '/admin/convocatoria', icon: Mail, tooltip: 'Prepara y simula el envío de convocatorias por correo a los propietarios de la copropiedad.' },
+  { title: 'Delegaciones', url: '/admin/delegaciones', icon: Users2, tooltip: 'Gestiona las solicitudes de delegación de voto entre propietarios. Confirma o rechaza cada una.' },
+  { title: 'Soporte', url: '/admin/soporte', icon: TicketCheck, tooltip: 'Visualiza los tickets de soporte generados por los participantes durante la asamblea.' },
+  { title: 'Historial', url: '/admin/historial', icon: MessageSquare, tooltip: 'Registro de conversaciones del bot VERA con los participantes por WhatsApp.' },
+  { title: 'Auditoría', url: '/admin/auditoria', icon: FileText, tooltip: 'Trazabilidad completa de todas las acciones realizadas en el sistema.' },
 ];
 
 const superAdminItems = [
-  { title: 'Usuarios', url: '/super-admin/usuarios', icon: Settings },
-  { title: 'Logs', url: '/super-admin/logs', icon: ScrollText },
+  { title: 'Usuarios', url: '/super-admin/usuarios', icon: Settings, tooltip: 'Gestión de usuarios administradores, invitaciones y roles del sistema.' },
+  { title: 'Logs', url: '/super-admin/logs', icon: ScrollText, tooltip: 'Visor de logs avanzado con filtros por acción y formato de datos JSON.' },
 ];
 
 const roleLabels: Record<string, { label: string; className: string }> = {
-  super_admin: { label: 'Super Admin', className: 'bg-blue-900 text-blue-100' },
-  admin: { label: 'Admin', className: 'bg-blue-600 text-blue-50' },
-  viewer: { label: 'Viewer', className: 'bg-muted text-muted-foreground' },
+  super_admin: { label: 'Super Admin', className: 'bg-sidebar-primary text-sidebar-primary-foreground' },
+  admin: { label: 'Admin', className: 'bg-sidebar-accent text-sidebar-accent-foreground' },
+  viewer: { label: 'Viewer', className: 'bg-sidebar-accent text-sidebar-accent-foreground' },
 };
 
 export default function AdminLayout() {
@@ -53,77 +59,85 @@ export default function AdminLayout() {
 
   const roleMeta = roleLabels[authUser?.role ?? ''] ?? { label: authUser?.role, className: '' };
 
+  const renderNavItem = (item: typeof navItems[0]) => (
+    <SidebarMenuItem key={item.title}>
+      <SidebarMenuButton asChild>
+        <NavLink
+          to={item.url}
+          className="hover:bg-sidebar-accent text-sidebar-foreground"
+          activeClassName="bg-sidebar-primary text-sidebar-primary-foreground font-medium"
+        >
+          <item.icon className="mr-2 h-4 w-4" />
+          <span className="flex-1">{item.title}</span>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <HelpCircle className="h-3.5 w-3.5 opacity-50 hover:opacity-100 transition-opacity" />
+            </TooltipTrigger>
+            <TooltipContent side="right" className="max-w-[240px] text-xs">
+              {item.tooltip}
+            </TooltipContent>
+          </Tooltip>
+        </NavLink>
+      </SidebarMenuButton>
+    </SidebarMenuItem>
+  );
+
   return (
     <SidebarProvider>
       <div className="flex min-h-screen w-full">
         <Sidebar>
-          <SidebarHeader className="border-b p-4">
-            <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
-                <Building2 className="h-4 w-4 text-primary-foreground" />
+          <SidebarHeader className="border-b border-sidebar-border p-4">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-sidebar-primary">
+                <Building2 className="h-5 w-5 text-sidebar-primary-foreground" />
               </div>
-              <span className="text-lg font-bold">Asamblea360</span>
+              <div>
+                <span className="text-base font-bold text-sidebar-foreground">Asamblea360</span>
+                <p className="text-[10px] font-medium uppercase tracking-wider text-sidebar-foreground/50">S360T</p>
+              </div>
             </div>
           </SidebarHeader>
           <SidebarContent>
             <SidebarGroup>
-              <SidebarGroupLabel>Navegación</SidebarGroupLabel>
+              <SidebarGroupLabel className="text-[10px] font-semibold uppercase tracking-widest text-sidebar-foreground/40">
+                Navegación
+              </SidebarGroupLabel>
               <SidebarGroupContent>
                 <SidebarMenu>
-                  {navItems.map((item) => (
-                    <SidebarMenuItem key={item.title}>
-                      <SidebarMenuButton asChild>
-                        <NavLink
-                          to={item.url}
-                          className="hover:bg-sidebar-accent"
-                          activeClassName="bg-sidebar-accent text-sidebar-accent-foreground font-medium"
-                        >
-                          <item.icon className="mr-2 h-4 w-4" />
-                          <span>{item.title}</span>
-                        </NavLink>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  ))}
+                  {navItems.map(renderNavItem)}
                 </SidebarMenu>
               </SidebarGroupContent>
             </SidebarGroup>
 
             {isSuperAdmin && (
               <SidebarGroup>
-                <SidebarGroupLabel>Sistema</SidebarGroupLabel>
+                <SidebarGroupLabel className="text-[10px] font-semibold uppercase tracking-widest text-sidebar-foreground/40">
+                  Sistema
+                </SidebarGroupLabel>
                 <SidebarGroupContent>
                   <SidebarMenu>
-                    {superAdminItems.map((item) => (
-                      <SidebarMenuItem key={item.title}>
-                        <SidebarMenuButton asChild>
-                          <NavLink
-                            to={item.url}
-                            className="hover:bg-sidebar-accent"
-                            activeClassName="bg-sidebar-accent text-sidebar-accent-foreground font-medium"
-                          >
-                            <item.icon className="mr-2 h-4 w-4" />
-                            <span>{item.title}</span>
-                          </NavLink>
-                        </SidebarMenuButton>
-                      </SidebarMenuItem>
-                    ))}
+                    {superAdminItems.map(renderNavItem)}
                   </SidebarMenu>
                 </SidebarGroupContent>
               </SidebarGroup>
             )}
           </SidebarContent>
-          <div className="mt-auto border-t p-4">
-            <div className="mb-1 flex items-center gap-2">
-              <Shield className="h-4 w-4 text-muted-foreground" />
-              <span className="truncate text-sm font-medium">{nombre_completo || authUser?.user.email}</span>
+          <div className="mt-auto border-t border-sidebar-border p-4">
+            <div className="mb-2 flex items-center gap-3">
+              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-sidebar-primary text-sm font-bold text-sidebar-primary-foreground">
+                {(nombre_completo || authUser?.user.email || '?')[0].toUpperCase()}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium text-sidebar-foreground">{nombre_completo || authUser?.user.email}</p>
+                {authUser?.user.email && nombre_completo && (
+                  <p className="truncate text-xs text-sidebar-foreground/50">{authUser.user.email}</p>
+                )}
+              </div>
             </div>
-            {authUser?.user.email && nombre_completo && (
-              <p className="mb-1 truncate text-xs text-muted-foreground">{authUser.user.email}</p>
-            )}
             <Badge className={`mb-3 ${roleMeta.className}`}>
               {roleMeta.label}
             </Badge>
-            <Button variant="ghost" size="sm" className="w-full justify-start" onClick={handleSignOut}>
+            <Button variant="ghost" size="sm" className="w-full justify-start text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent" onClick={handleSignOut}>
               <LogOut className="mr-2 h-4 w-4" />
               Cerrar Sesión
             </Button>

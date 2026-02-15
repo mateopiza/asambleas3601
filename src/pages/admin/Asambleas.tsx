@@ -11,6 +11,7 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Progress } from '@/components/ui/progress';
 import AsambleaFormModal from '@/components/asamblea/AsambleaFormModal';
+import PageInfoBanner from '@/components/PageInfoBanner';
 
 const estadoBadgeVariant: Record<EstadoAsamblea, 'default' | 'secondary' | 'destructive' | 'outline'> = {
   'CONVOCADA': 'outline',
@@ -100,6 +101,10 @@ const Asambleas = () => {
 
   return (
     <div>
+      <PageInfoBanner>
+        <p>Aquí puedes crear, programar y gestionar las asambleas de tu copropiedad. Cada asamblea tiene un estado (Convocada, En Sesión, Cerrada, Cancelada) que controla su flujo.</p>
+        <p><strong>Pasos:</strong> 1. Crea una asamblea → 2. Configura preguntas y participantes → 3. Inicia la sesión → 4. Acredita votantes con QR → 5. Abre votaciones.</p>
+      </PageInfoBanner>
       <div className="mb-6 flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold">Asambleas</h1>
