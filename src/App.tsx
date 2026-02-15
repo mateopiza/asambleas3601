@@ -20,6 +20,7 @@ import SoporteTickets from "@/pages/admin/SoporteTickets";
 import HistorialConversaciones from "@/pages/admin/HistorialConversaciones";
 import Proyeccion from "@/pages/Proyeccion";
 import LandingPage from "@/pages/LandingPage";
+import AcceptInvitation from "@/pages/AcceptInvitation";
 import Unauthorized from "@/pages/Unauthorized";
 import Onboarding from "@/pages/Onboarding";
 import SuperAdminUsuarios from "@/pages/super-admin/Usuarios";
@@ -40,6 +41,7 @@ const App = () => (
             <Route path="/register" element={<Register />} />
             <Route path="/" element={<LandingPage />} />
             <Route path="/unauthorized" element={<Unauthorized />} />
+            <Route path="/accept-invitation" element={<AcceptInvitation />} />
             <Route path="/proyeccion/:id" element={<Proyeccion />} />
             <Route
               path="/onboarding"

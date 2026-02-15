@@ -172,6 +172,21 @@ export interface AcreditarResult {
   error?: 'QR_INVALIDO' | 'YA_ACREDITADO';
 }
 
+export interface Invitation {
+  id: string;
+  token: string;
+  email: string;
+  rol: 'admin' | 'viewer';
+  copropiedad_id: string;
+  copropiedad_nombre?: string;
+  created_by: string | null;
+  used: boolean;
+  used_at: string | null;
+  used_by: string | null;
+  expires_at: string;
+  created_at: string;
+}
+
 export interface Delegacion {
   id: string;
   estado: 'PENDIENTE' | 'CONFIRMADO' | 'RECHAZADO';
