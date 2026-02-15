@@ -1,0 +1,5 @@
+[project]
+id = "lwfvdwddoksxyehzanst"
+
+[functions.vera-chat]
+verify_jwt = false
