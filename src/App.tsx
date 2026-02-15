@@ -9,6 +9,7 @@ import RoleGuard from "@/components/guards/RoleGuard";
 import OnboardingGuard from "@/components/guards/OnboardingGuard";
 import AdminLayout from "@/components/AdminLayout";
 import Login from "@/pages/Login";
+import Register from "@/pages/Register";
 import Asambleas from "@/pages/admin/Asambleas";
 import AsambleaDetalle from "@/pages/admin/AsambleaDetalle";
 import QRAcreditacion from "@/pages/admin/QRAcreditacion";
@@ -36,6 +37,7 @@ const App = () => (
         <AuthProvider>
           <Routes>
             <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
             <Route path="/" element={<LandingPage />} />
             <Route path="/unauthorized" element={<Unauthorized />} />
             <Route path="/proyeccion/:id" element={<Proyeccion />} />

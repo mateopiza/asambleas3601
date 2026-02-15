@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -20,7 +20,7 @@ const Login = () => {
   // Redirect when authUser is set (after AuthContext processes the session)
   useEffect(() => {
     if (authUser) {
-      if (!authUser.onboarding_completado && authUser.role !== 'super_admin') {
+      if (!authUser.onboarding_completado) {
         navigate('/onboarding', { replace: true });
       } else {
         navigate('/admin/asambleas', { replace: true });
@@ -87,6 +87,12 @@ const Login = () => {
               Iniciar Sesión
             </Button>
           </form>
+          <div className="mt-4 text-center text-sm text-muted-foreground">
+            ¿Eres Super Admin?{' '}
+            <Link to="/register" className="text-primary hover:underline font-medium">
+              Crear cuenta
+            </Link>
+          </div>
         </CardContent>
       </Card>
     </div>
