@@ -32,30 +32,36 @@ export default function CopropiedadConfig() {
   const copropiedadId = authUser?.copropiedadId || '';
 
   useEffect(() => {
-    if (!copropiedadId) return;
-    const fetch = async () => {
-      const { data: row } = await supabase
-        .from('copropiedades')
-        .select('*')
-        .eq('id', copropiedadId)
-        .single();
-      if (row) {
-        const r = row as any;
-        setData({
-          id: r.id,
-          nombre: r.nombre || '',
-          nit: r.nit || '',
-          direccion: r.direccion || '',
-          ciudad: r.ciudad || '',
-          telefono_administrador: r.telefono_administrador || '',
-          email_administrador: r.email_administrador || '',
-          logo_url: r.logo_url || null,
-        });
-        if (r.logo_url) setLogoPreview(r.logo_url);
+    const fetchData = async () => {
+      try {
+        let query = supabase.from('copropiedades').select('*');
+        if (copropiedadId) {
+          query = query.eq('id', copropiedadId);
+        } else {
+          query = query.limit(1);
+        }
+        const { data: row } = await query.maybeSingle();
+        if (row) {
+          const r = row as any;
+          setData({
+            id: r.id,
+            nombre: r.nombre || '',
+            nit: r.nit || '',
+            direccion: r.direccion || '',
+            ciudad: r.ciudad || '',
+            telefono_administrador: r.telefono_administrador || '',
+            email_administrador: r.email_administrador || '',
+            logo_url: r.logo_url || null,
+          });
+          if (r.logo_url) setLogoPreview(r.logo_url);
+        }
+      } catch (err) {
+        console.error('Error fetching copropiedad:', err);
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     };
-    fetch();
+    fetchData();
   }, [copropiedadId]);
 
   const handleFileChange = (file: File | null) => {
@@ -75,7 +81,7 @@ export default function CopropiedadConfig() {
 
       if (logoFile) {
         const ext = logoFile.name.split('.').pop();
-        const path = `${copropiedadId}/logo.${ext}`;
+        const path = `${data.id}/logo.${ext}`;
         const { error: uploadErr } = await supabase.storage
           .from('copropiedades')
           .upload(path, logoFile, { upsert: true });
@@ -97,7 +103,7 @@ export default function CopropiedadConfig() {
           email_administrador: data.email_administrador || null,
           logo_url: logoUrl,
         } as any)
-        .eq('id', copropiedadId);
+        .eq('id', data.id);
 
       if (error) throw error;
       toast({ title: 'Guardado', description: 'Los datos de la copropiedad se actualizaron correctamente.' });
