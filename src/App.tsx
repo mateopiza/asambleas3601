@@ -23,6 +23,7 @@ import LandingPage from "@/pages/LandingPage";
 import AcceptInvitation from "@/pages/AcceptInvitation";
 import Unauthorized from "@/pages/Unauthorized";
 import Onboarding from "@/pages/Onboarding";
+import StatusPage from "@/pages/StatusPage";
 import SuperAdminUsuarios from "@/pages/super-admin/Usuarios";
 import SuperAdminLogs from "@/pages/super-admin/Logs";
 import NotFound from "./pages/NotFound";
@@ -42,6 +43,7 @@ const App = () => (
             <Route path="/" element={<LandingPage />} />
             <Route path="/unauthorized" element={<Unauthorized />} />
             <Route path="/accept-invitation" element={<AcceptInvitation />} />
+            <Route path="/status" element={<StatusPage />} />
             <Route path="/proyeccion/:id" element={<Proyeccion />} />
             <Route
               path="/onboarding"
