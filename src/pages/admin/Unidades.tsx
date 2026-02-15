@@ -12,6 +12,7 @@ import type { Unidad } from '@/types/database';
 import UnidadFormModal from '@/components/unidades/UnidadFormModal';
 import ImportarUnidadesCSVModal from '@/components/unidades/ImportarUnidadesCSVModal';
 import TiposUnidadConfig, { DEFAULT_TIPOS, type TipoUnidadCustom } from '@/components/unidades/TiposUnidadConfig';
+import PageInfoBanner from '@/components/PageInfoBanner';
 
 const Unidades = () => {
   const { authUser } = useAuth();
@@ -97,6 +98,10 @@ const Unidades = () => {
 
   return (
     <div>
+      <PageInfoBanner>
+        <p>Catálogo de unidades inmobiliarias de tu copropiedad. Cada unidad tiene un propietario, tipo y coeficiente de copropiedad.</p>
+        <p><strong>Importante:</strong> La suma de coeficientes debe ser exactamente 100.0000%. Puedes importar unidades masivamente con CSV o exportar el catálogo actual.</p>
+      </PageInfoBanner>
       <div className="mb-6 flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold">Unidades</h1>

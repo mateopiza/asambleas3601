@@ -8,7 +8,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
-import { X } from 'lucide-react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { X, Info } from 'lucide-react';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import type { GestionPregunta } from '@/types/database';
@@ -163,6 +164,14 @@ export default function PreguntaFormModal({ open, onOpenChange, asambleaId, preg
               {errors.ronda_numero && <p className="text-sm text-destructive mt-1">{errors.ronda_numero}</p>}
             </div>
           </div>
+          <Alert className="border-primary/20 bg-primary/5">
+            <Info className="h-4 w-4" />
+            <AlertDescription className="text-xs leading-relaxed">
+              <strong>COEFICIENTE:</strong> Para decisiones económicas (presupuestos, cuotas, obras). El peso del voto se calcula según el coeficiente de propiedad de cada unidad.
+              <br />
+              <strong>NOMINAL:</strong> Para temas de convivencia o administrativos. Cada propietario tiene un voto igual, sin importar el tamaño de su unidad.
+            </AlertDescription>
+          </Alert>
           <div className="flex items-center gap-2">
             <Checkbox id="visible" checked={visible} onCheckedChange={v => setVisible(!!v)} />
             <Label htmlFor="visible">Visible en proyección</Label>

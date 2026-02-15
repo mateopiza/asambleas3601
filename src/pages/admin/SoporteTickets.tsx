@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
+import PageInfoBanner from '@/components/PageInfoBanner';
 
 interface SoporteTicket {
   id: string;
@@ -76,6 +77,9 @@ export default function SoporteTickets() {
 
   return (
     <div>
+      <PageInfoBanner>
+        <p>Los tickets de soporte son generados por los participantes durante la asamblea a través del bot VERA. Aquí puedes consultar su estado y prioridad.</p>
+      </PageInfoBanner>
       <div className="mb-6 flex items-center gap-2">
         <TicketCheck className="h-6 w-6 text-primary" />
         <h1 className="text-2xl font-bold">Tickets de Soporte</h1>
