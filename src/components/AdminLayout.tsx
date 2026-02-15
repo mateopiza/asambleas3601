@@ -16,13 +16,14 @@ import {
   SidebarTrigger,
   SidebarInset,
 } from '@/components/ui/sidebar';
-import { Building2, CalendarDays, Home as HomeIcon, FileText, LogOut, Shield, Users2, TicketCheck, MessageSquare, Settings, ScrollText } from 'lucide-react';
+import { Building2, CalendarDays, Home as HomeIcon, FileText, LogOut, Shield, Users2, TicketCheck, MessageSquare, Settings, ScrollText, QrCode } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
 const navItems = [
   { title: 'Asambleas', url: '/admin/asambleas', icon: CalendarDays },
-  { title: 'Unidades', url: '/admin/unidades', icon: HomeIcon },
+  { title: 'Propietarios', url: '/admin/unidades', icon: HomeIcon },
+  { title: 'Votantes / QR', url: '/admin/votantes', icon: QrCode },
   { title: 'Delegaciones', url: '/admin/delegaciones', icon: Users2 },
   { title: 'Soporte', url: '/admin/soporte', icon: TicketCheck },
   { title: 'Historial', url: '/admin/historial', icon: MessageSquare },
