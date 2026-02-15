@@ -1,121 +1,115 @@
+# Analisis de Compatibilidad: Migracion Consolidada vs Frontend
 
+## Veredicto General
 
-# Plan: Implementar Sistema Completo de Invitaciones para Administradores
-
-## Resumen
-
-Crear el flujo completo donde un Super Admin genera invitaciones con token unico, el usuario invitado abre un link, crea su cuenta, completa sus datos y accede al Dashboard Admin. Se reorganizan las rutas segun la estructura solicitada.
+La migracion esta **muy cerca** de ser funcional, pero tiene **7 incompatibilidades** que romperian el frontend si se ejecuta tal cual. Todas son corregibles con cambios menores en el SQL.
 
 ---
 
-## Cambios a implementar
+## Incompatibilidades Encontradas
 
-### 1. Migracion SQL - Tabla `invitations` y RPCs
+### 1. `audit_logs.user_id` vs `usuario_id`
 
-Crear migracion con:
+**El problema:** La migracion define la columna como `user_id`, pero el frontend la referencia como `usuario_id` en multiples archivos:
 
-- **Tabla `invitations`**: id (UUID PK), token (UUID unique), email, rol (admin/viewer), copropiedad_id (FK), created_by, used (boolean), used_at, used_by, expires_at, created_at
-- **RLS**: Solo super_admin puede SELECT/INSERT via funcion `has_role()`
-- **RPC `create_invitation`** (SECURITY DEFINER): Valida caller super_admin, genera UUID, inserta invitacion, retorna token
-- **RPC `validate_invitation_token`** (SECURITY DEFINER, acceso anonimo): Valida token no usado y no expirado, retorna email/rol/copropiedad_nombre
-- **RPC `accept_invitation`** (SECURITY DEFINER): Marca invitacion como usada, actualiza user_profiles con nombre/telefono/cargo, marca onboarding_completado = true
-- **Actualizar trigger `handle_new_user`**: Si existe invitacion pendiente para el email del nuevo usuario, asignar rol y copropiedad_id de la invitacion; insertar en `user_roles` tambien
+- `TabPreguntas.tsx` inserta con `usuario_id`
+- `Delegaciones.tsx` inserta con `usuario_id`
+- `Auditoria.tsx` lee `usuario_id`
+- `Logs.tsx` lee `usuario_id`
+- `database.ts` define `usuario_id`
 
-### 2. Nueva pagina: `src/pages/AcceptInvitation.tsx`
-
-Pagina publica (sin autenticacion) con 3 estados:
-
-- **Validando**: Spinner mientras llama `validate_invitation_token` con el token del query param
-- **Token invalido/expirado**: Mensaje de error con link al login
-- **Token valido**: Muestra datos de la invitacion (email, copropiedad, rol) + formulario con:
-  - Contrasena + confirmacion (mismos criterios de fortaleza que Register.tsx)
-  - Nombre completo
-  - Telefono (opcional)
-  - Cargo (selector: Administrador PH, Contador/Revisor Fiscal, Asistente Adm., Otro)
-  - Al enviar: `signUp` con email de la invitacion, luego `accept_invitation(token, nombre, telefono, cargo)`, redirige a `/admin/asambleas`
-
-### 3. Nuevo hook: `src/hooks/useInvitations.ts`
-
-Hook con react-query:
-- `useInvitations()`: Lista invitaciones (query a tabla `invitations` filtrada por created_by)
-- `useCreateInvitation()`: Mutation que llama RPC `create_invitation`, retorna token
-
-### 4. Actualizar `src/pages/super-admin/Usuarios.tsx`
-
-- Reemplazar la llamada a edge function `invite-admin` por el RPC `create_invitation`
-- Quitar campo "Nombre completo" del dialogo de invitacion (el nombre lo pone el invitado)
-- Al crear invitacion exitosamente, mostrar modal con el link generado (`/accept-invitation?token=xxx`) y boton "Copiar link"
-- Agregar tab o seccion "Invitaciones" que muestre lista con estado (pendiente/usada/expirada) y acciones (copiar link, reenviar)
-
-### 5. Actualizar `src/App.tsx` - Rutas
-
-Agregar ruta publica:
-```
-<Route path="/accept-invitation" element={<AcceptInvitation />} />
-```
-
-La estructura de rutas queda:
-- `/login` - Login (publico)
-- `/register` - Registro Super Admin (publico)
-- `/accept-invitation` - Aceptar invitacion (publico)
-- `/onboarding` - Completar datos post-registro (protegido)
-- `/admin/*` - Dashboard Admin (protegido + role guard)
-- `/super-admin/*` - Panel Super Admin (protegido + role guard super_admin)
-- `/proyeccion/:id` - Proyeccion publica
-
-### 6. Actualizar `src/types/database.ts`
-
-Agregar interface:
-```typescript
-export interface Invitation {
-  id: string;
-  token: string;
-  email: string;
-  rol: 'admin' | 'viewer';
-  copropiedad_id: string;
-  copropiedad_nombre?: string;
-  created_by: string | null;
-  used: boolean;
-  used_at: string | null;
-  used_by: string | null;
-  expires_at: string;
-  created_at: string;
-}
-```
+**Solucion:** Renombrar la columna en el SQL de `user_id` a `usuario_id`, o agregar un alias/columna adicional.
 
 ---
 
-## Detalles tecnicos
+### 2. `soporte_tickets` - Columnas diferentes
 
-### Seguridad
-- Tokens son UUIDs v4 (suficientemente aleatorios para uso de invitacion)
-- Invitaciones expiran en 7 dias por defecto
-- Solo se pueden usar una vez (campo `used` + `used_at`)
-- Solo super_admin puede crearlas (validado server-side en el RPC con `has_role()`)
-- El email de la cuenta creada debe coincidir con el de la invitacion
-- Roles se almacenan en tabla separada `user_roles` (no en profiles), siguiendo las instrucciones de seguridad
+**El problema:** La migracion usa `motivo`, `nivel` (ENUM: NORMAL/URGENTE), `estado` (ENUM: ABIERTO/EN_PROCESO/CERRADO). El frontend espera:
 
-### Flujo completo
+- `asunto` (TEXT) - no `motivo`
+- `descripcion` (TEXT) - no existe en la migracion
+- `prioridad` (TEXT: baja/media/alta) - no `nivel`
+- `estado` (TEXT: abierto/en_proceso/cerrado) - en minusculas, no ENUM mayusculas
+
+**Solucion:** Reemplazar la tabla `soporte_tickets` en el SQL con las columnas que espera el frontend: `asunto`, `descripcion`, `prioridad` (TEXT con CHECK), `estado` (TEXT con CHECK en minusculas).
+
+---
+
+### 3. `delegaciones` - Nombres de FK diferentes
+
+**El problema:** La migracion define `participante_id_propietario`, pero el frontend usa `propietario_participante_id`. Lo mismo con `delegado_participante_id` (este si coincide).
+
+**Solucion:** Renombrar `participante_id_propietario` a `propietario_participante_id` en el SQL.
+
+---
+
+### 4. `delegaciones` - Columnas NOT NULL que el frontend no provee
+
+**El problema:** La migracion tiene `nombre_delegado`, `cedula_delegado`, `correo_delegado` como NOT NULL y `tipo` NOT NULL. El frontend no gestiona esos campos (son del backend n8n).
+
+**Solucion:** Cambiar esas columnas a nullable (quitar NOT NULL) ya que el frontend solo lee/actualiza `estado` y `notas_admin`.
+
+---
+
+### 5. `user_profiles.id` vs `user_id`
+
+**El problema:** La migracion define la PK como `id`, pero `Usuarios.tsx` hace `.eq('user_id', user.user_id)` al actualizar el toggle activo. El RPC `list_admins` retorna `up.id` pero lo aliasa como `user_id` en el RETURNS TABLE, asi que las lecturas estan bien. Solo el UPDATE directo falla.
+
+**Solucion:** Opcion A: Cambiar la columna PK a `user_id` en el SQL. Opcion B (mas facil): Cambiar el frontend de `.eq('user_id', ...)` a `.eq('id', ...)`. Recomiendo **Opcion B** ya que es un solo cambio en el frontend.
+
+---
+
+### 6. `invitations.created_by` vs `invited_by`
+
+**El problema:** La migracion usa `invited_by`, pero `database.ts` define el tipo con `created_by`. Sin embargo, el frontend no consulta esta columna directamente (solo via RPCs), asi que en la practica no rompe.
+
+**Solucion:** Cambiar `invited_by` a `created_by` en el SQL por consistencia, o actualizar el tipo en `database.ts`. Es cosmetico.
+
+---
+
+### 7. `accept_invitation` - `onboarding_completado = false`
+
+**El problema:** La migracion establece `onboarding_completado = false` en `accept_invitation()`, lo que haria que el usuario sea redirigido a Onboarding despues de aceptar la invitacion. Sin embargo, el frontend ya recopila todos los datos necesarios (nombre, telefono, cargo) en el formulario de `AcceptInvitation.tsx` y redirige directo a `/admin/asambleas`.
+
+**Solucion:** Cambiar a `onboarding_completado = true` en la funcion `accept_invitation()` del SQL.
+
+---
+
+## Nota sobre Seguridad: `has_role` y `user_roles`
+
+La migracion usa `has_role()` que consulta `user_profiles.rol` en vez de la tabla separada `user_roles`. Esto funciona, pero las mejores practicas de seguridad recomiendan una tabla separada para roles. La migracion **no crea la tabla `user_roles**` aunque el frontend la tiene definida en `database.ts`. Dado que ningun codigo frontend consulta `user_roles` directamente (todo pasa por RPCs y `has_role`), esto funciona en la practica pero es un punto a considerar a futuro.
+
+---
+
+## Elementos que SI son compatibles (sin cambios)
+
+- `copropiedades` - Columnas coinciden perfectamente
+- `asambleas` - Todos los campos del frontend estan presentes
+- `participantes_asamblea` - Compatible (tiene campos extras del backend, sin conflicto)
+- `preguntas` - Compatible (opciones_json es JSONB en SQL, se maneja en frontend)
+- `unidades` - Compatible (campos extras del backend no molestan)
+- `preguntas_con_resultados` (vista) - Coincide con lo que espera `usePreguntas.ts`
+- RPCs: `get_my_profile`, `complete_onboarding`, `list_admins`, `create_invitation`, `validate_invitation_token`, `cerrar_ronda_con_abstenciones` - Firmas compatibles
+- `handle_new_user` trigger - Correcto
+- RLS policies - Estructura correcta
+- Grants - Correctos
+
+---
+
+## Resumen de cambios necesarios en el SQL
+
 ```text
-Super Admin en /super-admin/usuarios
-  --> Click "Invitar Administrador"
-  --> Ingresa email + selecciona copropiedad + rol
-  --> Llama create_invitation RPC
-  --> Recibe token, muestra link copiable
-
-Usuario invitado abre /accept-invitation?token=xxx
-  --> validate_invitation_token retorna datos
-  --> Completa formulario (password + nombre + telefono + cargo)
-  --> signUp crea cuenta en Supabase Auth
-  --> Trigger handle_new_user crea user_profile con rol/copropiedad de la invitacion
-  --> accept_invitation marca token usado + actualiza perfil con datos personales
-  --> Redirige a /admin/asambleas
+1. audit_logs:        user_id → usuario_id
+2. soporte_tickets:   motivo → asunto, agregar descripcion, nivel → prioridad, valores en minuscula
+3. delegaciones:      participante_id_propietario → propietario_participante_id
+4. delegaciones:      nombre_delegado, cedula_delegado, correo_delegado, tipo → nullable
+5. user_profiles:     id está bien, cambiar frontend (.eq('id', ...)) - cambio minimo
+6. invitations:       invited_by → created_by (cosmetico)
+7. accept_invitation: onboarding_completado = false → true
 ```
 
-### Patrones existentes que se mantienen
-- Usa `supabase.rpc()` como el resto de la app
-- Usa react-query para cache e invalidacion
-- Mismos componentes UI (Card, Badge, Dialog, Input, Select, Table)
-- Mismo estilo visual (gradiente azul oscuro, cards blancas)
-- Mismos criterios de contrasena que Register.tsx
-- Misma estructura de AuthContext y guards existentes
+Una vez hagas estos 7 ajustes en el SQL y lo ejecutes, el frontend deberia funcionar sin problemas. Si prefieres, puedo generar el SQL corregido completo como un documento.  
+  
+  
+  
+ENTREGAME EL SQL COMPATIBLE CON SUPABASE PARA ESTO
