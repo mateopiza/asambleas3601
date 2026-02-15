@@ -144,7 +144,7 @@ export default function Usuarios() {
     const { error } = await supabase
       .from('user_profiles' as any)
       .update({ activo: newActivo } as any)
-      .eq('user_id', user.user_id);
+      .eq('id', user.user_id);
     if (error) {
       toast({ variant: 'destructive', title: 'Error', description: error.message });
     } else {
