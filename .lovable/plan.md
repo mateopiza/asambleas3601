@@ -1,32 +1,55 @@
 
 
-# Fix: Pagina de Copropiedad se queda cargando
+# Plan: System Prompt V4, Usuarios Demo y Botones en Landing/Login
 
-## Problema
+## 1. Actualizar System Prompt de VERA (Edge Function)
 
-La pagina `/admin/copropiedad` muestra un spinner infinito porque el super admin (mateopiza@s360.tech) no tiene un `copropiedad_id` asignado en su perfil. El codigo actual hace `if (!copropiedadId) return;` dentro del `useEffect`, lo cual impide que `loading` pase a `false`.
+**Archivo:** `supabase/functions/vera-chat/index.ts`
 
-## Solucion
+- Reemplazar el `SYSTEM_PROMPT` actual con el contenido completo del archivo V4 subido (224 lineas).
+- Las variables `{{ }}` de n8n no aplican en la edge function, pero se mantendran como referencia documental en un comentario. El prompt efectivo usado en la edge function adaptara las secciones relevantes (identidad, comunicacion, arbol de decision, reglas inamovibles) al contexto del chat web.
+- Se conservara la logica existente de inyeccion de `copropiedadContext`.
 
-Modificar `src/pages/admin/CopropiedadConfig.tsx` para manejar dos escenarios:
+## 2. Botones de Acceso Rapido con Usuarios Demo en Login
 
-1. **Si `copropiedadId` esta vacio**: establecer `loading = false` inmediatamente y mostrar un mensaje claro indicando que no hay copropiedad asociada, con opcion de crear una o asociarse a una existente.
+**Archivo:** `src/pages/Login.tsx`
 
-2. **Alternativa mas robusta (recomendada)**: Si el super admin no tiene `copropiedadId`, buscar la primera copropiedad disponible en la tabla `copropiedades` (ya que el super admin tiene acceso global) y cargar esos datos para edicion.
+- Agregar una seccion "Acceso Rapido Demo" debajo del formulario de login con dos botones:
+  - **Admin Demo** - Rellena automaticamente email: `admin@demo.asamblea360.com` / password: `demo1234`
+  - **Auditor Demo** - Rellena automaticamente email: `auditor@demo.asamblea360.com` / password: `demo1234`
+- Los botones solo llenan los campos del formulario; el usuario aun debe hacer clic en "Iniciar Sesion".
+- Nota: Los usuarios deben existir en Supabase Auth + `user_profiles`. Esto requiere crearlos manualmente en el dashboard de Supabase o via SQL.
 
-## Cambios
+## 3. Botones en la Landing Page
 
-### `src/pages/admin/CopropiedadConfig.tsx`
+**Archivo:** `src/pages/LandingPage.tsx`
 
-- En el `useEffect`, si `copropiedadId` esta vacio:
-  - Intentar obtener la primera copropiedad disponible con `supabase.from('copropiedades').select('*').limit(1).maybeSingle()`
-  - Si encuentra una, cargar sus datos en el formulario
-  - Si no encuentra ninguna, establecer `loading = false` y mostrar el estado vacio actual
-- Cambiar `.single()` a `.maybeSingle()` para evitar errores si no hay datos
-- Asegurar que `loading = false` se ejecute en todos los caminos de codigo
+- En el header (navegacion), agregar dos botones/links visibles:
+  - **CONVOCATORIA** -> `https://as1-costaazul.s360t.app` (abre en nueva pestana)
+  - **ASAMBLEAS 360** -> `https://asamblea.s360.tech/` (abre en nueva pestana)
+- Estilo consistente con la navegacion existente, usando iconos `ExternalLink`.
 
-## Secuencia
+## 4. Logo S360T
 
-```text
-1. CopropiedadConfig.tsx — Corregir logica de carga para super admins sin copropiedad_id
-```
+**Archivo:** `src/pages/LandingPage.tsx` y `src/pages/Login.tsx`
+
+- Reemplazar el icono `Building2` del header de la landing y del login con una etiqueta `<img>` que cargue el SVG desde `https://plataforma360.online/cdn/logo/LogoS360t-21.svg`.
+- Aplicar dimensiones apropiadas (`h-10` en header, `h-12` en login).
+
+---
+
+## Seccion Tecnica
+
+### Archivos a modificar:
+| Archivo | Cambio |
+|---|---|
+| `supabase/functions/vera-chat/index.ts` | Actualizar SYSTEM_PROMPT con V4 completo |
+| `src/pages/Login.tsx` | Agregar botones demo admin/auditor + logo SVG externo |
+| `src/pages/LandingPage.tsx` | Agregar botones CONVOCATORIA y ASAMBLEAS 360 + logo SVG externo |
+
+### Usuarios demo requeridos en Supabase:
+- `admin@demo.asamblea360.com` con rol `admin`
+- `auditor@demo.asamblea360.com` con rol `viewer`
+- Ambos con password `demo1234`
+- Estos deben crearse manualmente en el dashboard de Supabase (Auth + insert en `user_profiles` y `user_roles`)
+
