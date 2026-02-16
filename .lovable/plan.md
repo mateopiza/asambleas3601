@@ -1,55 +1,104 @@
 
 
-# Plan: System Prompt V4, Usuarios Demo y Botones en Landing/Login
+# Plan: Datos Demo - Usuarios, 100 Unidades y 3 Tickets de Soporte
 
-## 1. Actualizar System Prompt de VERA (Edge Function)
-
-**Archivo:** `supabase/functions/vera-chat/index.ts`
-
-- Reemplazar el `SYSTEM_PROMPT` actual con el contenido completo del archivo V4 subido (224 lineas).
-- Las variables `{{ }}` de n8n no aplican en la edge function, pero se mantendran como referencia documental en un comentario. El prompt efectivo usado en la edge function adaptara las secciones relevantes (identidad, comunicacion, arbol de decision, reglas inamovibles) al contexto del chat web.
-- Se conservara la logica existente de inyeccion de `copropiedadContext`.
-
-## 2. Botones de Acceso Rapido con Usuarios Demo en Login
-
-**Archivo:** `src/pages/Login.tsx`
-
-- Agregar una seccion "Acceso Rapido Demo" debajo del formulario de login con dos botones:
-  - **Admin Demo** - Rellena automaticamente email: `admin@demo.asamblea360.com` / password: `demo1234`
-  - **Auditor Demo** - Rellena automaticamente email: `auditor@demo.asamblea360.com` / password: `demo1234`
-- Los botones solo llenan los campos del formulario; el usuario aun debe hacer clic en "Iniciar Sesion".
-- Nota: Los usuarios deben existir en Supabase Auth + `user_profiles`. Esto requiere crearlos manualmente en el dashboard de Supabase o via SQL.
-
-## 3. Botones en la Landing Page
-
-**Archivo:** `src/pages/LandingPage.tsx`
-
-- En el header (navegacion), agregar dos botones/links visibles:
-  - **CONVOCATORIA** -> `https://as1-costaazul.s360t.app` (abre en nueva pestana)
-  - **ASAMBLEAS 360** -> `https://asamblea.s360.tech/` (abre en nueva pestana)
-- Estilo consistente con la navegacion existente, usando iconos `ExternalLink`.
-
-## 4. Logo S360T
-
-**Archivo:** `src/pages/LandingPage.tsx` y `src/pages/Login.tsx`
-
-- Reemplazar el icono `Building2` del header de la landing y del login con una etiqueta `<img>` que cargue el SVG desde `https://plataforma360.online/cdn/logo/LogoS360t-21.svg`.
-- Aplicar dimensiones apropiadas (`h-10` en header, `h-12` en login).
+Este plan requiere ejecutar SQL directamente en Supabase. Como los usuarios demo deben crearse en `auth.users` (que solo se puede hacer desde el Dashboard de Supabase), el proceso sera en dos partes.
 
 ---
 
-## Seccion Tecnica
+## Parte 1: Crear Usuarios Demo en Supabase Dashboard
 
-### Archivos a modificar:
-| Archivo | Cambio |
+Debes ir a **Supabase Dashboard > Authentication > Users** y crear manualmente:
+
+| Email | Password | 
 |---|---|
-| `supabase/functions/vera-chat/index.ts` | Actualizar SYSTEM_PROMPT con V4 completo |
-| `src/pages/Login.tsx` | Agregar botones demo admin/auditor + logo SVG externo |
-| `src/pages/LandingPage.tsx` | Agregar botones CONVOCATORIA y ASAMBLEAS 360 + logo SVG externo |
+| admin@demo.asamblea360.com | demo1234 |
+| auditor@demo.asamblea360.com | demo1234 |
 
-### Usuarios demo requeridos en Supabase:
-- `admin@demo.asamblea360.com` con rol `admin`
-- `auditor@demo.asamblea360.com` con rol `viewer`
-- Ambos con password `demo1234`
-- Estos deben crearse manualmente en el dashboard de Supabase (Auth + insert en `user_profiles` y `user_roles`)
+Marca "Auto Confirm" al crearlos para que no necesiten verificar email.
+
+**Anota los UUIDs** generados para cada usuario, los necesitaras en el siguiente paso.
+
+---
+
+## Parte 2: SQL para insertar datos (ejecutar en Cloud View > Run SQL)
+
+Una vez tengas los UUIDs de los usuarios creados, ejecutar el siguiente SQL reemplazando los UUIDs:
+
+### 2.1 Perfiles de usuarios demo
+
+```sql
+-- Reemplaza estos UUIDs con los reales del paso anterior
+INSERT INTO public.user_profiles (id, email, nombre_completo, rol, copropiedad_id, onboarding_completado, activo)
+VALUES 
+  ('UUID_ADMIN_AQUI', 'admin@demo.asamblea360.com', 'Admin Demo', 'admin', (SELECT id FROM copropiedades LIMIT 1), true, true),
+  ('UUID_AUDITOR_AQUI', 'auditor@demo.asamblea360.com', 'Auditor Demo', 'viewer', (SELECT id FROM copropiedades LIMIT 1), true, true)
+ON CONFLICT (id) DO NOTHING;
+```
+
+### 2.2 Roles en user_roles
+
+```sql
+INSERT INTO public.user_roles (user_id, role, copropiedad_id)
+VALUES 
+  ('UUID_ADMIN_AQUI', 'admin', (SELECT id FROM copropiedades LIMIT 1)),
+  ('UUID_AUDITOR_AQUI', 'viewer', (SELECT id FROM copropiedades LIMIT 1))
+ON CONFLICT (user_id, role) DO NOTHING;
+```
+
+### 2.3 Insertar 100 unidades con propietarios (coeficiente 1%)
+
+```sql
+INSERT INTO public.unidades (copropiedad_id, codigo, tipo, propietario_nombre, propietario_telefono, propietario_email, coeficiente)
+SELECT 
+  (SELECT id FROM copropiedades LIMIT 1),
+  'APT-' || LPAD(n::text, 3, '0'),
+  CASE 
+    WHEN n <= 70 THEN 'apartamento'
+    WHEN n <= 80 THEN 'local_comercial'
+    WHEN n <= 90 THEN 'parqueadero'
+    ELSE 'deposito'
+  END,
+  'Propietario ' || n,
+  '300' || LPAD((1000000 + n)::text, 7, '0'),
+  'propietario' || n || '@demo.com',
+  1.0000
+FROM generate_series(1, 100) AS n;
+```
+
+Esto crea:
+- 70 apartamentos (APT-001 a APT-070)
+- 10 locales comerciales (APT-071 a APT-080)
+- 10 parqueaderos (APT-081 a APT-090)
+- 10 depositos (APT-091 a APT-100)
+- Cada uno con coeficiente 1% (total = 100%)
+
+### 2.4 Insertar 3 tickets de soporte
+
+```sql
+INSERT INTO public.soporte_tickets (asunto, descripcion, prioridad, estado, copropiedad_id)
+VALUES 
+  ('No puedo acceder a la votacion', 'Intento ingresar al sistema de votacion pero me aparece un error de autenticacion. Ya verifique mi codigo de acceso.', 'alta', 'abierto', (SELECT id FROM copropiedades LIMIT 1)),
+  ('Error al cargar documentos de asamblea', 'Al intentar descargar los documentos adjuntos de la convocatoria, la pagina se queda cargando indefinidamente.', 'media', 'en_proceso', (SELECT id FROM copropiedades LIMIT 1)),
+  ('Consulta sobre delegacion de voto', 'Necesito saber como puedo delegar mi voto a un familiar para la proxima asamblea. Gracias.', 'baja', 'cerrado', (SELECT id FROM copropiedades LIMIT 1));
+```
+
+---
+
+## Resumen
+
+| Elemento | Cantidad | Detalles |
+|---|---|---|
+| Usuarios demo | 2 | admin + auditor (viewer) |
+| Unidades | 100 | 70 aptos, 10 locales, 10 parqueaderos, 10 depositos |
+| Coeficiente | 1% cada una | Total = 100% |
+| Tickets soporte | 3 | 1 alta/abierto, 1 media/en_proceso, 1 baja/cerrado |
+
+## Pasos para ejecutar
+
+1. Crear los 2 usuarios en **Supabase Dashboard > Authentication** (con Auto Confirm)
+2. Copiar los UUIDs generados
+3. Ir a **Cloud View > Run SQL** (seleccionar entorno Test)
+4. Ejecutar los 4 bloques SQL en orden, reemplazando los UUIDs
+5. Probar login con los botones demo en la pagina de login
 
