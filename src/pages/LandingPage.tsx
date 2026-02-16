@@ -81,11 +81,12 @@ const LandingPage = () => {
       {/* ── Header ── */}
       <header className="sticky top-0 z-50 bg-a360-deep/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-3 lg:px-8">
-          <button onClick={() => scrollTo("hero")} className="text-xl font-roboto font-black text-white tracking-tight">
+          <button onClick={() => scrollTo("hero")} className="flex items-center gap-2 text-xl font-roboto font-black text-white tracking-tight">
+            <img src="https://plataforma360.online/cdn/logo/LogoS360t-21.svg" alt="S360T" className="h-10" />
             Asamblea<span className="text-a360-green">360</span>
           </button>
 
-          <nav className="hidden items-center gap-6 md:flex">
+          <nav className="hidden items-center gap-4 md:flex">
             {navLinks.map((l) => (
               <button
                 key={l.id}
@@ -95,6 +96,22 @@ const LandingPage = () => {
                 {l.label}
               </button>
             ))}
+            <a
+              href="https://as1-costaazul.s360t.app"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-a360-green px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-a360-green/90"
+            >
+              CONVOCATORIA <ExternalLink size={12} />
+            </a>
+            <a
+              href="https://asamblea.s360.tech/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-a360-blue px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-a360-blue/90"
+            >
+              ASAMBLEAS 360 <ExternalLink size={12} />
+            </a>
             <Link
               to="/login"
               className="rounded-lg border border-white/30 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-white/10"
@@ -119,7 +136,13 @@ const LandingPage = () => {
                 {l.label}
               </button>
             ))}
-            <Link to="/login" className="mt-2 rounded-lg border border-white/30 px-4 py-2 text-center text-sm text-white">
+            <a href="https://as1-costaazul.s360t.app" target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-1.5 rounded-lg bg-a360-green px-4 py-2 text-sm font-semibold text-white">
+              CONVOCATORIA <ExternalLink size={12} />
+            </a>
+            <a href="https://asamblea.s360.tech/" target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-1.5 rounded-lg bg-a360-blue px-4 py-2 text-sm font-semibold text-white">
+              ASAMBLEAS 360 <ExternalLink size={12} />
+            </a>
+            <Link to="/login" className="mt-1 rounded-lg border border-white/30 px-4 py-2 text-center text-sm text-white">
               Acceder
             </Link>
           </nav>
