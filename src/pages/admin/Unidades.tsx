@@ -108,6 +108,16 @@ const Unidades = () => {
           <p className="text-muted-foreground">Catálogo de inmuebles de la copropiedad</p>
         </div>
         <div className="flex gap-2 flex-wrap justify-end">
+          <Button variant="outline" onClick={() => {
+            const csv = 'codigo,tipo,propietario_nombre,propietario_telefono,propietario_email,coeficiente\nAPT-101,apartamento,Juan Pérez,3001234567,juan@email.com,5.2500\nAPT-102,penthouse,María López,3009876543,maria@email.com,8.1200';
+            const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = 'plantilla_unidades.csv'; a.click();
+            URL.revokeObjectURL(url);
+          }}>
+            <Download className="mr-2 h-4 w-4" /> Descargar Plantilla
+          </Button>
           {unidades.length > 0 && (
             <Button variant="outline" onClick={exportCSV}>
               <Download className="mr-2 h-4 w-4" /> Exportar CSV
