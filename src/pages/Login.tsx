@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Building2, Eye, EyeOff, ShieldCheck, BarChart3, Users } from 'lucide-react';
+import { Loader2, Eye, EyeOff, ShieldCheck, BarChart3, Users, UserCog, ClipboardList } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 const FEATURES = [
@@ -80,9 +80,7 @@ const Login = () => {
         className="hidden lg:flex lg:w-1/2 flex-col justify-center px-16 xl:px-24 text-white"
       >
         <div className="flex items-center gap-3 mb-10">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/15 backdrop-blur-sm">
-            <Building2 className="h-6 w-6 text-white" />
-          </div>
+          <img src="https://plataforma360.online/cdn/logo/LogoS360t-21.svg" alt="S360T" className="h-12" />
           <span className="text-2xl font-bold tracking-tight">Asamblea360</span>
         </div>
 
@@ -132,9 +130,7 @@ const Login = () => {
         >
           {/* Mobile logo */}
           <div className="flex items-center justify-center gap-2 mb-8 lg:hidden">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 backdrop-blur-sm">
-              <Building2 className="h-5 w-5 text-white" />
-            </div>
+            <img src="https://plataforma360.online/cdn/logo/LogoS360t-21.svg" alt="S360T" className="h-10" />
             <span className="text-xl font-bold text-white">Asamblea360</span>
           </div>
 
@@ -189,6 +185,32 @@ const Login = () => {
                   Iniciar Sesión
                 </Button>
               </form>
+
+              <div className="mt-6 space-y-3">
+                <p className="text-center text-xs font-medium text-muted-foreground uppercase tracking-wider">Acceso Rápido Demo</p>
+                <div className="flex gap-3">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="flex-1 gap-1.5"
+                    onClick={() => { setEmail('admin@demo.asamblea360.com'); setPassword('demo1234'); }}
+                  >
+                    <UserCog className="h-3.5 w-3.5" />
+                    Admin Demo
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="flex-1 gap-1.5"
+                    onClick={() => { setEmail('auditor@demo.asamblea360.com'); setPassword('demo1234'); }}
+                  >
+                    <ClipboardList className="h-3.5 w-3.5" />
+                    Auditor Demo
+                  </Button>
+                </div>
+              </div>
 
               <div className="mt-6 text-center text-sm text-muted-foreground">
                 ¿Eres Super Admin?{' '}
