@@ -99,7 +99,7 @@ const QRAcreditacion = () => {
       return;
     }
 
-    const participante = data as ParticipanteQR;
+    const participante = data as unknown as ParticipanteQR;
 
     if (participante.asamblea_id !== asambleaId || participante.qr_token !== payload.token) {
       setEstado('invalido');
