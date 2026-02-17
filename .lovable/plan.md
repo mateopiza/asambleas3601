@@ -1,5 +1,3 @@
-
-
 # Plan: Datos Demo - Usuarios, 100 Unidades y 3 Tickets de Soporte
 
 Este plan requiere ejecutar SQL directamente en Supabase. Como los usuarios demo deben crearse en `auth.users` (que solo se puede hacer desde el Dashboard de Supabase), el proceso sera en dos partes.
@@ -10,14 +8,20 @@ Este plan requiere ejecutar SQL directamente en Supabase. Como los usuarios demo
 
 Debes ir a **Supabase Dashboard > Authentication > Users** y crear manualmente:
 
-| Email | Password | 
-|---|---|
-| admin@demo.asamblea360.com | demo1234 |
-| auditor@demo.asamblea360.com | demo1234 |
+
+| Email                                                               | Password |
+| ------------------------------------------------------------------- | -------- |
+| [admin@demo.asamblea360.com](mailto:admin@demo.asamblea360.com)     | demo1234 |
+| [auditor@demo.asamblea360.com](mailto:auditor@demo.asamblea360.com) | demo1234 |
+
 
 Marca "Auto Confirm" al crearlos para que no necesiten verificar email.
 
-**Anota los UUIDs** generados para cada usuario, los necesitaras en el siguiente paso.
+**Anota los UUIDs** generados para cada usuario, los necesitaras en el siguiente paso.  
+  
+AQUI ESTAN   
+ADMIN 22dfe100-e4a1-4853-825b-ee4c5e890ef7  
+AUDITOR 2c110c96-7cea-4b43-a9d8-c051cca51f10
 
 ---
 
@@ -67,6 +71,7 @@ FROM generate_series(1, 100) AS n;
 ```
 
 Esto crea:
+
 - 70 apartamentos (APT-001 a APT-070)
 - 10 locales comerciales (APT-071 a APT-080)
 - 10 parqueaderos (APT-081 a APT-090)
@@ -87,12 +92,14 @@ VALUES
 
 ## Resumen
 
-| Elemento | Cantidad | Detalles |
-|---|---|---|
-| Usuarios demo | 2 | admin + auditor (viewer) |
-| Unidades | 100 | 70 aptos, 10 locales, 10 parqueaderos, 10 depositos |
-| Coeficiente | 1% cada una | Total = 100% |
-| Tickets soporte | 3 | 1 alta/abierto, 1 media/en_proceso, 1 baja/cerrado |
+
+| Elemento        | Cantidad    | Detalles                                            |
+| --------------- | ----------- | --------------------------------------------------- |
+| Usuarios demo   | 2           | admin + auditor (viewer)                            |
+| Unidades        | 100         | 70 aptos, 10 locales, 10 parqueaderos, 10 depositos |
+| Coeficiente     | 1% cada una | Total = 100%                                        |
+| Tickets soporte | 3           | 1 alta/abierto, 1 media/en_proceso, 1 baja/cerrado  |
+
 
 ## Pasos para ejecutar
 
@@ -101,4 +108,3 @@ VALUES
 3. Ir a **Cloud View > Run SQL** (seleccionar entorno Test)
 4. Ejecutar los 4 bloques SQL en orden, reemplazando los UUIDs
 5. Probar login con los botones demo en la pagina de login
-
