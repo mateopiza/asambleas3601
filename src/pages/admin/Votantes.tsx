@@ -31,7 +31,7 @@ const Votantes = () => {
   useEffect(() => {
     const fetch = async () => {
       let query = supabase
-        .from('config_asamblea')
+        .from('asambleas')
         .select('id, nombre_evento, estado, fecha_hora_inicio')
         .order('fecha_hora_inicio', { ascending: false });
 
