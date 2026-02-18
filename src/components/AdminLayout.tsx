@@ -25,6 +25,8 @@ import {
 import { Building2, CalendarDays, Home as HomeIcon, FileText, LogOut, Shield, Users2, TicketCheck, MessageSquare, Settings, ScrollText, QrCode, Mail, HelpCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { supabase } from '@/integrations/supabase/client';
+import { useEffect, useState } from 'react';
 
 const navItems = [
   { title: 'Asambleas', url: '/admin/asambleas', icon: CalendarDays, tooltip: 'Crea, programa y gestiona las asambleas de tu copropiedad. Configura fecha, quórum y estado.' },
@@ -49,10 +51,60 @@ const roleLabels: Record<string, { label: string; className: string }> = {
   viewer: { label: 'Viewer', className: 'bg-sidebar-accent text-sidebar-accent-foreground' },
 };
 
+interface AsambleaContext {
+  nombre?: string;
+  ciudad?: string;
+  nit?: string;
+  nombre_asamblea?: string;
+  fecha_asamblea?: string;
+  estado_asamblea?: string;
+  quorum_minimo_pct?: number;
+}
+
 export default function AdminLayout() {
   const { authUser, signOut } = useAuth();
   const { isSuperAdmin, nombre_completo } = useRole();
   const navigate = useNavigate();
+  const [veraContext, setVeraContext] = useState<AsambleaContext | null>(null);
+
+  useEffect(() => {
+    const fetchVeraContext = async () => {
+      try {
+        const { data: profile } = await supabase.rpc('get_my_profile');
+        const profileData = profile as { copropiedad_id?: string } | null;
+        if (!profileData?.copropiedad_id) return;
+        const copropiedadId = profileData.copropiedad_id;
+
+        const { data: cop } = await supabase
+          .from('copropiedades')
+          .select('nombre, ciudad, nit')
+          .eq('id', copropiedadId)
+          .single();
+
+        const { data: asamblea } = await supabase
+          .from('asambleas')
+          .select('nombre_evento, fecha_hora_inicio, estado, quorum_minimo_pct')
+          .eq('copropiedad_id', copropiedadId)
+          .in('estado', ['CONVOCADA', 'EN_SESION'])
+          .order('fecha_hora_inicio', { ascending: true })
+          .limit(1)
+          .maybeSingle();
+
+        setVeraContext({
+          nombre: cop?.nombre,
+          ciudad: cop?.ciudad,
+          nit: cop?.nit,
+          nombre_asamblea: asamblea?.nombre_evento,
+          fecha_asamblea: asamblea?.fecha_hora_inicio ?? undefined,
+          estado_asamblea: asamblea?.estado ?? undefined,
+          quorum_minimo_pct: asamblea?.quorum_minimo_pct ?? undefined,
+        });
+      } catch {
+        // silently fail, Vera will work without context
+      }
+    };
+    if (authUser) fetchVeraContext();
+  }, [authUser]);
 
   const handleSignOut = async () => {
     await signOut();
@@ -154,7 +206,7 @@ export default function AdminLayout() {
           </div>
         </SidebarInset>
       </div>
-      <VeraChatBubble />
+      <VeraChatBubble copropiedadContext={veraContext} />
     </SidebarProvider>
   );
 }
