@@ -15,6 +15,10 @@ interface VeraChatBubbleProps {
     nombre?: string;
     ciudad?: string;
     nit?: string;
+    nombre_asamblea?: string;
+    fecha_asamblea?: string;
+    estado_asamblea?: string;
+    quorum_minimo_pct?: number;
   } | null;
 }
 

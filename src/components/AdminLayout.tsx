@@ -206,7 +206,7 @@ export default function AdminLayout() {
           </div>
         </SidebarInset>
       </div>
-      <VeraChatBubble />
+      <VeraChatBubble copropiedadContext={veraContext} />
     </SidebarProvider>
   );
 }
