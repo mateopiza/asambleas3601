@@ -71,18 +71,20 @@ export default function AdminLayout() {
     const fetchVeraContext = async () => {
       try {
         const { data: profile } = await supabase.rpc('get_my_profile');
-        if (!profile?.copropiedad_id) return;
+        const profileData = profile as { copropiedad_id?: string } | null;
+        if (!profileData?.copropiedad_id) return;
+        const copropiedadId = profileData.copropiedad_id;
 
         const { data: cop } = await supabase
           .from('copropiedades')
           .select('nombre, ciudad, nit')
-          .eq('id', profile.copropiedad_id)
+          .eq('id', copropiedadId)
           .single();
 
         const { data: asamblea } = await supabase
           .from('asambleas')
           .select('nombre_evento, fecha_hora_inicio, estado, quorum_minimo_pct')
-          .eq('copropiedad_id', profile.copropiedad_id)
+          .eq('copropiedad_id', copropiedadId)
           .in('estado', ['CONVOCADA', 'EN_SESION'])
           .order('fecha_hora_inicio', { ascending: true })
           .limit(1)
@@ -93,9 +95,9 @@ export default function AdminLayout() {
           ciudad: cop?.ciudad,
           nit: cop?.nit,
           nombre_asamblea: asamblea?.nombre_evento,
-          fecha_asamblea: asamblea?.fecha_hora_inicio,
-          estado_asamblea: asamblea?.estado,
-          quorum_minimo_pct: asamblea?.quorum_minimo_pct,
+          fecha_asamblea: asamblea?.fecha_hora_inicio ?? undefined,
+          estado_asamblea: asamblea?.estado ?? undefined,
+          quorum_minimo_pct: asamblea?.quorum_minimo_pct ?? undefined,
         });
       } catch {
         // silently fail, Vera will work without context
