@@ -51,10 +51,58 @@ const roleLabels: Record<string, { label: string; className: string }> = {
   viewer: { label: 'Viewer', className: 'bg-sidebar-accent text-sidebar-accent-foreground' },
 };
 
+interface AsambleaContext {
+  nombre?: string;
+  ciudad?: string;
+  nit?: string;
+  nombre_asamblea?: string;
+  fecha_asamblea?: string;
+  estado_asamblea?: string;
+  quorum_minimo_pct?: number;
+}
+
 export default function AdminLayout() {
   const { authUser, signOut } = useAuth();
   const { isSuperAdmin, nombre_completo } = useRole();
   const navigate = useNavigate();
+  const [veraContext, setVeraContext] = useState<AsambleaContext | null>(null);
+
+  useEffect(() => {
+    const fetchVeraContext = async () => {
+      try {
+        const { data: profile } = await supabase.rpc('get_my_profile');
+        if (!profile?.copropiedad_id) return;
+
+        const { data: cop } = await supabase
+          .from('copropiedades')
+          .select('nombre, ciudad, nit')
+          .eq('id', profile.copropiedad_id)
+          .single();
+
+        const { data: asamblea } = await supabase
+          .from('asambleas')
+          .select('nombre_evento, fecha_hora_inicio, estado, quorum_minimo_pct')
+          .eq('copropiedad_id', profile.copropiedad_id)
+          .in('estado', ['CONVOCADA', 'EN_SESION'])
+          .order('fecha_hora_inicio', { ascending: true })
+          .limit(1)
+          .maybeSingle();
+
+        setVeraContext({
+          nombre: cop?.nombre,
+          ciudad: cop?.ciudad,
+          nit: cop?.nit,
+          nombre_asamblea: asamblea?.nombre_evento,
+          fecha_asamblea: asamblea?.fecha_hora_inicio,
+          estado_asamblea: asamblea?.estado,
+          quorum_minimo_pct: asamblea?.quorum_minimo_pct,
+        });
+      } catch {
+        // silently fail, Vera will work without context
+      }
+    };
+    if (authUser) fetchVeraContext();
+  }, [authUser]);
 
   const handleSignOut = async () => {
     await signOut();
