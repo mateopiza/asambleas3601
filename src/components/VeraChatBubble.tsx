@@ -67,7 +67,9 @@ export default function VeraChatBubble({ copropiedadContext }: VeraChatBubblePro
         },
         body: JSON.stringify({
           messages: updatedMessages,
-          copropiedadContext: copropiedadContext || null,
+          copropiedadContext: copropiedadContext
+            ? { ...copropiedadContext, userRole: authUser?.role ?? 'propietario' }
+            : null,
         }),
       });
 
