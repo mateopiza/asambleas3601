@@ -151,7 +151,21 @@ serve(async (req) => {
     // Build system message with optional copropiedad context
     let systemContent = SYSTEM_PROMPT;
     if (copropiedadContext) {
-      systemContent += `\n\nContexto de la copropiedad actual:\n- Nombre: ${copropiedadContext.nombre || "No configurado"}\n- Ciudad: ${copropiedadContext.ciudad || "No especificada"}\n- NIT: ${copropiedadContext.nit || "No registrado"}`;
+      const rolLabel = copropiedadContext.userRole === 'super_admin' ? 'Super Administrador' 
+        : copropiedadContext.userRole === 'admin' ? 'Administrador'
+        : copropiedadContext.userRole === 'viewer' ? 'Auditor (solo lectura)'
+        : 'Propietario';
+      
+      systemContent += `\n\nContexto del sistema:
+- Rol del interlocutor: ${rolLabel}
+- Copropiedad: ${copropiedadContext.nombre || "No configurada"}
+- Ciudad: ${copropiedadContext.ciudad || "No especificada"}
+- NIT: ${copropiedadContext.nit || "No registrado"}
+- Asamblea activa: ${copropiedadContext.nombre_asamblea || "Ninguna"}
+- Estado asamblea: ${copropiedadContext.estado_asamblea || "N/A"}
+- Fecha asamblea: ${copropiedadContext.fecha_asamblea || "N/A"}
+- Quórum mínimo: ${copropiedadContext.quorum_minimo_pct ? copropiedadContext.quorum_minimo_pct + "%" : "N/A"}
+${copropiedadContext.userRole && copropiedadContext.userRole !== 'propietario' ? '\nIMPORTANTE: El interlocutor es un usuario del panel de gestión (Admin/Auditor). Aplicar modo ORIENTACIÓN DEMO. NO ofrecer acreditación, votación ni delegación.' : ''}`;
     }
 
     const response = await fetch(
