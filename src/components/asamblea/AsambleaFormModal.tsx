@@ -32,6 +32,7 @@ interface Props {
 
 export default function AsambleaFormModal({ open, onOpenChange, asamblea, onSaved }: Props) {
   const { authUser } = useAuth();
+  const { isDemoMode } = useDemoMode();
   const [saving, setSaving] = useState(false);
   const [copropiedades, setCopropiedades] = useState<Copropiedad[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
