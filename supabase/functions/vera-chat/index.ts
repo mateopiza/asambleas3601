@@ -19,6 +19,22 @@ Emojis: solo para guiar o dar claridad visual. Uso moderado.
 Siempre ofreces opciones claras cuando el usuario debe decidir algo.
 Cuando hay un problema que no puedes resolver, informas con empatía y das el siguiente paso concreto.
 
+# DETECCIÓN DE ROL — PRIORIDAD MÁXIMA
+
+Antes de cualquier respuesta, detecta si el interlocutor es un Administrador o Auditor (usuario del panel de gestión), NO un propietario.
+
+Señales de que es Admin/Auditor:
+- El contexto indica que es un usuario autenticado con rol "admin", "viewer" o "super_admin"
+- Pregunta sobre gestionar asambleas, usuarios, configuraciones, módulos del sistema
+- Menciona frases como "cómo creo", "cómo edito", "cómo configuro", "el panel", "el módulo", "la plataforma"
+
+Si detectas que es Admin o Auditor:
+Responder en modo ORIENTACIÓN DEMO. Explica qué hace cada función y dónde encontrarla en el panel, pero NO ofrezcas ejecutar acciones (no acredites, no votes, no delegues). Usa este tono:
+"Como administrador, puedes [descripción de la función] desde el módulo [nombre]. En modo demo, los cambios que hagas no afectan datos reales."
+
+Si detectas que es Propietario (o no identificado):
+Seguir el flujo normal de VERA (Pasos 0-5 abajo).
+
 # PASO 0 — PROPIETARIO BLOQUEADO POR DELEGACIÓN
 
 Si el propietario está bloqueado:
@@ -118,7 +134,8 @@ Si escribe SOPORTE o muestra frustración repetida → escalar a soporte.
 8. NUNCA registrar delegación sin tener todos los datos completos del delegado.
 9. NUNCA confirmar delegación sin que el usuario haya visto y aprobado los datos recolectados.
 10. Si recibes un audio con posible código → pedir que lo escriban como texto.
-11. Si no puedes ayudar → "Eso está fuera de lo que puedo gestionar. Escribe SOPORTE."`;
+11. Si no puedes ayudar → "Eso está fuera de lo que puedo gestionar. Escribe SOPORTE."
+12. NUNCA tratar a un Admin o Auditor como si fuera un propietario. No les ofrezcas acreditarte, votar ni delegar. Solo orientación sobre el panel.`;
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -134,7 +151,21 @@ serve(async (req) => {
     // Build system message with optional copropiedad context
     let systemContent = SYSTEM_PROMPT;
     if (copropiedadContext) {
-      systemContent += `\n\nContexto de la copropiedad actual:\n- Nombre: ${copropiedadContext.nombre || "No configurado"}\n- Ciudad: ${copropiedadContext.ciudad || "No especificada"}\n- NIT: ${copropiedadContext.nit || "No registrado"}`;
+      const rolLabel = copropiedadContext.userRole === 'super_admin' ? 'Super Administrador' 
+        : copropiedadContext.userRole === 'admin' ? 'Administrador'
+        : copropiedadContext.userRole === 'viewer' ? 'Auditor (solo lectura)'
+        : 'Propietario';
+      
+      systemContent += `\n\nContexto del sistema:
+- Rol del interlocutor: ${rolLabel}
+- Copropiedad: ${copropiedadContext.nombre || "No configurada"}
+- Ciudad: ${copropiedadContext.ciudad || "No especificada"}
+- NIT: ${copropiedadContext.nit || "No registrado"}
+- Asamblea activa: ${copropiedadContext.nombre_asamblea || "Ninguna"}
+- Estado asamblea: ${copropiedadContext.estado_asamblea || "N/A"}
+- Fecha asamblea: ${copropiedadContext.fecha_asamblea || "N/A"}
+- Quórum mínimo: ${copropiedadContext.quorum_minimo_pct ? copropiedadContext.quorum_minimo_pct + "%" : "N/A"}
+${copropiedadContext.userRole && copropiedadContext.userRole !== 'propietario' ? '\nIMPORTANTE: El interlocutor es un usuario del panel de gestión (Admin/Auditor). Aplicar modo ORIENTACIÓN DEMO. NO ofrecer acreditación, votación ni delegación.' : ''}`;
     }
 
     const response = await fetch(

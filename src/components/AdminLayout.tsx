@@ -22,11 +22,12 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
-import { Building2, CalendarDays, Home as HomeIcon, FileText, LogOut, Shield, Users2, TicketCheck, MessageSquare, Settings, ScrollText, QrCode, Mail, HelpCircle } from 'lucide-react';
+import { Building2, CalendarDays, Home as HomeIcon, FileText, LogOut, Shield, Users2, TicketCheck, MessageSquare, Settings, ScrollText, QrCode, Mail, HelpCircle, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { supabase } from '@/integrations/supabase/client';
 import { useEffect, useState } from 'react';
+import { useDemoMode } from '@/contexts/DemoModeContext';
 
 const navItems = [
   { title: 'Asambleas', url: '/admin/asambleas', icon: CalendarDays, tooltip: 'Crea, programa y gestiona las asambleas de tu copropiedad. Configura fecha, quórum y estado.' },
@@ -64,6 +65,7 @@ interface AsambleaContext {
 export default function AdminLayout() {
   const { authUser, signOut } = useAuth();
   const { isSuperAdmin, nombre_completo } = useRole();
+  const { isDemoMode } = useDemoMode();
   const navigate = useNavigate();
   const [veraContext, setVeraContext] = useState<AsambleaContext | null>(null);
 
@@ -201,6 +203,14 @@ export default function AdminLayout() {
           <header className="flex h-14 items-center gap-2 border-b px-4">
             <SidebarTrigger />
           </header>
+          {isDemoMode && (
+            <div className="flex items-center gap-2 bg-amber-50 border-b border-amber-200 px-4 py-2 text-amber-800 text-sm">
+              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
+              <span>
+                <strong>Modo Demo Activo</strong> — Los cambios que realices (editar, mover, abrir/cerrar votaciones) no se guardan al servidor. Al recargar, los datos se restauran automáticamente.
+              </span>
+            </div>
+          )}
           <div className="flex-1 p-6">
             <Outlet />
           </div>

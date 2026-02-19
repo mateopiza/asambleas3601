@@ -27,9 +27,10 @@ interface Props {
   pregunta?: GestionPregunta | null;
   nextOrden: number;
   onSaved: () => void;
+  onDemoSave?: (payload: Partial<GestionPregunta> & { id?: string }) => void;
 }
 
-export default function PreguntaFormModal({ open, onOpenChange, asambleaId, pregunta, nextOrden, onSaved }: Props) {
+export default function PreguntaFormModal({ open, onOpenChange, asambleaId, pregunta, nextOrden, onSaved, onDemoSave }: Props) {
   const [saving, setSaving] = useState(false);
   const [texto, setTexto] = useState('');
   const [opciones, setOpciones] = useState<string[]>(['SI', 'NO', 'ABSTENCION']);
@@ -81,6 +82,22 @@ export default function PreguntaFormModal({ open, onOpenChange, asambleaId, preg
     }
     if (opciones.length < 2) {
       toast.error('Debe tener al menos 2 opciones');
+      return;
+    }
+
+    // Demo mode: save locally only
+    if (onDemoSave) {
+      const payload: Partial<GestionPregunta> & { id?: string } = {
+        id: pregunta?.id,
+        texto: texto.trim(),
+        opciones_json: opciones,
+        tipo_calculo: tipoCalculo,
+        ronda_numero: ronda,
+        visible_en_proyeccion: visible,
+        asamblea_id: asambleaId,
+      };
+      onDemoSave(payload);
+      onOpenChange(false);
       return;
     }
 

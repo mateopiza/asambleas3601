@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
+import { useDemoMode } from '@/contexts/DemoModeContext';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -85,10 +86,20 @@ function VoteBar({ label, votes, pct, coefPct, color }: {
   );
 }
 
+// Simulate local vote results when demo mode closes a votacion
+function simulateDemoResults(totalParticipantes = 30) {
+  const si = Math.round(totalParticipantes * 0.65);
+  const no = Math.round(totalParticipantes * 0.25);
+  const abs = totalParticipantes - si - no;
+  return { votos_si: si, votos_no: no, votos_abstencion: abs, total_votos: totalParticipantes, peso_si: si, peso_no: no, peso_abstencion: abs, peso_total: totalParticipantes };
+}
+
 export default function TabPreguntas({ asambleaId }: Props) {
   const { authUser } = useAuth();
+  const { isDemoMode, applyOverrides, updateLocalPregunta, deleteLocalPregunta, addLocalPregunta, swapLocalPreguntas } = useDemoMode();
   const { preguntas: preguntasResultados } = usePreguntas(asambleaId);
   const [preguntas, setPreguntas] = useState<GestionPregunta[]>([]);
+  const [localResults, setLocalResults] = useState<Record<string, ReturnType<typeof simulateDemoResults>>>({});
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<GestionPregunta | null>(null);
   const [openConfirm, setOpenConfirm] = useState<{ type: 'open' | 'close'; pregunta: GestionPregunta } | null>(null);
@@ -102,8 +113,11 @@ export default function TabPreguntas({ asambleaId }: Props) {
       .select('*')
       .eq('asamblea_id', asambleaId)
       .order('orden', { ascending: true });
-    if (data) setPreguntas(data as unknown as GestionPregunta[]);
-  }, [asambleaId]);
+    if (data) {
+      const raw = data as unknown as GestionPregunta[];
+      setPreguntas(isDemoMode ? applyOverrides(raw) : raw);
+    }
+  }, [asambleaId, isDemoMode, applyOverrides]);
 
   useEffect(() => { fetchPreguntas(); }, [fetchPreguntas]);
 
@@ -112,6 +126,12 @@ export default function TabPreguntas({ asambleaId }: Props) {
   };
 
   const toggleVisibilidad = async (p: GestionPregunta) => {
+    if (isDemoMode) {
+      updateLocalPregunta(p.id, { visible_en_proyeccion: !p.visible_en_proyeccion });
+      setPreguntas(prev => prev.map(q => q.id === p.id ? { ...q, visible_en_proyeccion: !q.visible_en_proyeccion } : q));
+      toast.success('Visibilidad actualizada (demo)');
+      return;
+    }
     await supabase.from('preguntas').update({ visible_en_proyeccion: !p.visible_en_proyeccion } as any).eq('id', p.id);
     fetchPreguntas();
   };
@@ -119,12 +139,18 @@ export default function TabPreguntas({ asambleaId }: Props) {
   const handleOpenVotacion = async (p: GestionPregunta) => {
     setActionLoading(true);
     try {
+      if (isDemoMode) {
+        const changes: Partial<GestionPregunta> = { estado: 'Activa', fecha_apertura: new Date().toISOString() };
+        updateLocalPregunta(p.id, changes);
+        setPreguntas(prev => prev.map(q => q.id === p.id ? { ...q, ...changes } : q));
+        toast.success('Votación abierta (demo — no se guarda)');
+        return;
+      }
       const { error } = await supabase.from('preguntas').update({
         estado: 'Activa',
         fecha_apertura: new Date().toISOString(),
       } as any).eq('id', p.id);
       if (error) throw error;
-
       await supabase.from('audit_logs' as any).insert({
         accion: 'PREGUNTA_ABRIR',
         usuario_id: authUser?.user.id,
@@ -133,7 +159,6 @@ export default function TabPreguntas({ asambleaId }: Props) {
         asamblea_id: asambleaId,
         datos_json: { texto: p.texto, minutos: minutos || null },
       });
-
       toast.success('Votación abierta');
       fetchPreguntas();
     } catch (err: any) {
@@ -148,15 +173,22 @@ export default function TabPreguntas({ asambleaId }: Props) {
   const handleCloseVotacion = async (p: GestionPregunta) => {
     setActionLoading(true);
     try {
+      if (isDemoMode) {
+        const changes: Partial<GestionPregunta> = { estado: 'Cerrada', fecha_cierre_ronda: new Date().toISOString() };
+        updateLocalPregunta(p.id, changes);
+        setPreguntas(prev => prev.map(q => q.id === p.id ? { ...q, ...changes } : q));
+        // Simulate results locally
+        setLocalResults(prev => ({ ...prev, [p.id]: simulateDemoResults(30) }));
+        toast.success('Votación cerrada (demo — resultados simulados)');
+        return;
+      }
       const { error } = await supabase.rpc('cerrar_ronda_con_abstenciones', { p_pregunta_id: p.id });
       if (error) {
-        // Fallback if RPC doesn't exist
         await supabase.from('preguntas').update({
           estado: 'Cerrada',
           fecha_cierre_ronda: new Date().toISOString(),
         } as any).eq('id', p.id);
       }
-
       await supabase.from('audit_logs' as any).insert({
         accion: 'PREGUNTA_CERRAR',
         usuario_id: authUser?.user.id,
@@ -165,7 +197,6 @@ export default function TabPreguntas({ asambleaId }: Props) {
         asamblea_id: asambleaId,
         datos_json: { texto: p.texto },
       });
-
       toast.success('Votación cerrada');
       fetchPreguntas();
     } catch (err: any) {
@@ -176,9 +207,21 @@ export default function TabPreguntas({ asambleaId }: Props) {
     }
   };
 
+  const handleDeletePregunta = (p: GestionPregunta) => {
+    if (!isDemoMode) return;
+    deleteLocalPregunta(p.id);
+    setPreguntas(prev => prev.filter(q => q.id !== p.id));
+    toast.success('Pregunta eliminada (demo — no se guarda)');
+  };
+
   const swap = async (idx: number, dir: -1 | 1) => {
     const target = idx + dir;
     if (target < 0 || target >= preguntas.length) return;
+    if (isDemoMode) {
+      const newList = swapLocalPreguntas(preguntas, idx, target);
+      setPreguntas(newList);
+      return;
+    }
     const a = preguntas[idx];
     const b = preguntas[target];
     await Promise.all([
@@ -186,6 +229,35 @@ export default function TabPreguntas({ asambleaId }: Props) {
       supabase.from('preguntas').update({ orden: a.orden } as any).eq('id', b.id),
     ]);
     fetchPreguntas();
+  };
+
+  const handleDemoSave = (payload: Partial<GestionPregunta> & { id?: string }) => {
+    if (payload.id) {
+      // Editing
+      updateLocalPregunta(payload.id, payload);
+      setPreguntas(prev => prev.map(q => q.id === payload.id ? { ...q, ...payload } : q));
+    } else {
+      // New pregunta
+      const newPregunta: GestionPregunta = {
+        id: `demo-${Date.now()}`,
+        asamblea_id: asambleaId,
+        texto: payload.texto ?? '',
+        estado: 'Borrador',
+        tipo_calculo: payload.tipo_calculo ?? 'NOMINAL',
+        orden: nextOrden,
+        ronda_numero: payload.ronda_numero ?? 1,
+        opciones_json: payload.opciones_json ?? ['SI', 'NO', 'ABSTENCION'],
+        visible_en_proyeccion: payload.visible_en_proyeccion ?? true,
+        fecha_apertura: null,
+        fecha_cierre_ronda: null,
+        creado_por: null,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      };
+      addLocalPregunta(newPregunta);
+      setPreguntas(prev => [...prev, newPregunta].sort((a, b) => a.orden - b.orden));
+    }
+    toast.success('Cambios guardados localmente (demo)');
   };
 
   const nextOrden = preguntas.length > 0 ? Math.max(...preguntas.map(p => p.orden)) + 1 : 1;
@@ -229,14 +301,23 @@ export default function TabPreguntas({ asambleaId }: Props) {
       ) : (
         preguntas.map((p, idx) => {
           const res = getResultados(p.id);
-          const totalVotos = res?.total_votos ?? 0;
-          const pesoTotal = res?.peso_total ?? 0;
-          const siPct = totalVotos > 0 ? ((res?.votos_si ?? 0) / totalVotos) * 100 : 0;
-          const noPct = totalVotos > 0 ? ((res?.votos_no ?? 0) / totalVotos) * 100 : 0;
-          const absPct = totalVotos > 0 ? ((res?.votos_abstencion ?? 0) / totalVotos) * 100 : 0;
-          const siCoef = pesoTotal > 0 ? ((res?.peso_si ?? 0) / pesoTotal) * 100 : undefined;
-          const noCoef = pesoTotal > 0 ? ((res?.peso_no ?? 0) / pesoTotal) * 100 : undefined;
-          const absCoef = pesoTotal > 0 ? ((res?.peso_abstencion ?? 0) / pesoTotal) * 100 : undefined;
+          const demoRes = localResults[p.id];
+          // Use local results in demo if available, otherwise use real
+          const totalVotos = demoRes?.total_votos ?? res?.total_votos ?? 0;
+          const pesoTotal = demoRes?.peso_total ?? res?.peso_total ?? 0;
+          const vSI = demoRes?.votos_si ?? res?.votos_si ?? 0;
+          const vNO = demoRes?.votos_no ?? res?.votos_no ?? 0;
+          const vABS = demoRes?.votos_abstencion ?? res?.votos_abstencion ?? 0;
+          const pSI = demoRes?.peso_si ?? res?.peso_si ?? 0;
+          const pNO = demoRes?.peso_no ?? res?.peso_no ?? 0;
+          const pABS = demoRes?.peso_abstencion ?? res?.peso_abstencion ?? 0;
+
+          const siPct = totalVotos > 0 ? (vSI / totalVotos) * 100 : 0;
+          const noPct = totalVotos > 0 ? (vNO / totalVotos) * 100 : 0;
+          const absPct = totalVotos > 0 ? (vABS / totalVotos) * 100 : 0;
+          const siCoef = pesoTotal > 0 ? (pSI / pesoTotal) * 100 : undefined;
+          const noCoef = pesoTotal > 0 ? (pNO / pesoTotal) * 100 : undefined;
+          const absCoef = pesoTotal > 0 ? (pABS / pesoTotal) * 100 : undefined;
 
           return (
             <Card key={p.id} className="overflow-hidden">
@@ -293,6 +374,16 @@ export default function TabPreguntas({ asambleaId }: Props) {
                             🔴 Cerrar Votación
                           </Button>
                         )}
+                        {isDemoMode && p.estado === 'Borrador' && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="text-muted-foreground hover:text-destructive text-xs"
+                            onClick={() => handleDeletePregunta(p)}
+                          >
+                            Eliminar (demo)
+                          </Button>
+                        )}
                       </>
                     )}
                   </div>
@@ -300,9 +391,9 @@ export default function TabPreguntas({ asambleaId }: Props) {
 
                 {(p.estado === 'Activa' || p.estado === 'Cerrada') && totalVotos > 0 && (
                   <div className="space-y-2 pt-2 border-t">
-                    <VoteBar label="SI" votes={res?.votos_si ?? 0} pct={siPct} coefPct={siCoef} color={voteColors.SI} />
-                    <VoteBar label="NO" votes={res?.votos_no ?? 0} pct={noPct} coefPct={noCoef} color={voteColors.NO} />
-                    <VoteBar label="ABSTENCIÓN" votes={res?.votos_abstencion ?? 0} pct={absPct} coefPct={absCoef} color={voteColors.ABSTENCION} />
+                    <VoteBar label="SI" votes={vSI} pct={siPct} coefPct={siCoef} color={voteColors.SI} />
+                    <VoteBar label="NO" votes={vNO} pct={noPct} coefPct={noCoef} color={voteColors.NO} />
+                    <VoteBar label="ABSTENCIÓN" votes={vABS} pct={absPct} coefPct={absCoef} color={voteColors.ABSTENCION} />
                   </div>
                 )}
 
@@ -322,6 +413,7 @@ export default function TabPreguntas({ asambleaId }: Props) {
             <DialogTitle>Abrir Votación</DialogTitle>
             <DialogDescription>
               ¿Confirmas abrir la votación para "{openConfirm?.pregunta.texto}"?
+              {isDemoMode && <span className="block mt-1 text-amber-600 font-medium">⚠️ Modo Demo — el cambio no se guardará</span>}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2 py-2">
@@ -356,7 +448,9 @@ export default function TabPreguntas({ asambleaId }: Props) {
             <DialogTitle>Cerrar Votación</DialogTitle>
             <DialogDescription>
               ¿Confirmas cerrar la votación para "{openConfirm?.pregunta.texto}"?
-              Se registrarán abstenciones automáticas para quienes no votaron.
+              {isDemoMode
+                ? <span className="block mt-1 text-amber-600 font-medium">⚠️ Modo Demo — se mostrarán resultados simulados (65% SI, 25% NO, 10% ABS)</span>
+                : ' Se registrarán abstenciones automáticas para quienes no votaron.'}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -380,6 +474,7 @@ export default function TabPreguntas({ asambleaId }: Props) {
         pregunta={editing}
         nextOrden={nextOrden}
         onSaved={fetchPreguntas}
+        onDemoSave={isDemoMode ? handleDemoSave : undefined}
       />
     </div>
   );

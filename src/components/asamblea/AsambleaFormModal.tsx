@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
+import { useDemoMode } from '@/contexts/DemoModeContext';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -31,6 +32,7 @@ interface Props {
 
 export default function AsambleaFormModal({ open, onOpenChange, asamblea, onSaved }: Props) {
   const { authUser } = useAuth();
+  const { isDemoMode } = useDemoMode();
   const [saving, setSaving] = useState(false);
   const [copropiedades, setCopropiedades] = useState<Copropiedad[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -102,6 +104,14 @@ export default function AsambleaFormModal({ open, onOpenChange, asamblea, onSave
         if (e.path[0]) fieldErrors[e.path[0] as string] = e.message;
       });
       setErrors(fieldErrors);
+      return;
+    }
+
+    // Demo mode: skip server write
+    if (isDemoMode) {
+      toast.success((asamblea ? 'Asamblea actualizada' : 'Asamblea creada') + ' (demo — no se guarda)');
+      onOpenChange(false);
+      onSaved();
       return;
     }
 
