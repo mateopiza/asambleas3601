@@ -248,8 +248,6 @@ export default function TabPreguntas({ asambleaId }: Props) {
         ronda_numero: payload.ronda_numero ?? 1,
         opciones_json: payload.opciones_json ?? ['SI', 'NO', 'ABSTENCION'],
         visible_en_proyeccion: payload.visible_en_proyeccion ?? true,
-        descripcion: null,
-        duracion_minutos: null,
         fecha_apertura: null,
         fecha_cierre_ronda: null,
         creado_por: null,
