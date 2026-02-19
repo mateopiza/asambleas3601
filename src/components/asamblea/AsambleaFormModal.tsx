@@ -107,6 +107,14 @@ export default function AsambleaFormModal({ open, onOpenChange, asamblea, onSave
       return;
     }
 
+    // Demo mode: skip server write
+    if (isDemoMode) {
+      toast.success((asamblea ? 'Asamblea actualizada' : 'Asamblea creada') + ' (demo — no se guarda)');
+      onOpenChange(false);
+      onSaved();
+      return;
+    }
+
     setSaving(true);
     const payload: Record<string, unknown> = {
       nombre_evento: form.nombre_evento.trim(),
