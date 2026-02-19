@@ -65,6 +65,7 @@ interface AsambleaContext {
 export default function AdminLayout() {
   const { authUser, signOut } = useAuth();
   const { isSuperAdmin, nombre_completo } = useRole();
+  const { isDemoMode } = useDemoMode();
   const navigate = useNavigate();
   const [veraContext, setVeraContext] = useState<AsambleaContext | null>(null);
 
