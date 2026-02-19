@@ -26,6 +26,7 @@ interface VeraChatBubbleProps {
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/vera-chat`;
 
 export default function VeraChatBubble({ copropiedadContext }: VeraChatBubbleProps) {
+  const { authUser } = useAuth();
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
