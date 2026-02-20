@@ -28,16 +28,17 @@ import { Badge } from '@/components/ui/badge';
 import { supabase } from '@/integrations/supabase/client';
 import { useEffect, useState } from 'react';
 import { useDemoMode } from '@/contexts/DemoModeContext';
+import DemoTour from '@/components/DemoTour';
 
 const navItems = [
-  { title: 'Asambleas', url: '/admin/asambleas', icon: CalendarDays, tooltip: 'Crea, programa y gestiona las asambleas de tu copropiedad. Configura fecha, quórum y estado.' },
-  { title: 'Propietarios', url: '/admin/unidades', icon: HomeIcon, tooltip: 'Catálogo de unidades inmobiliarias con propietarios, coeficientes y tipos configurables.' },
-  { title: 'Votantes / QR', url: '/admin/votantes', icon: QrCode, tooltip: 'Centro de acreditación: escanea el QR de cada participante para habilitarlo en la votación.' },
-  { title: 'Convocatoria', url: '/admin/convocatoria', icon: Mail, tooltip: 'Prepara y simula el envío de convocatorias por correo a los propietarios de la copropiedad.' },
-  { title: 'Delegaciones', url: '/admin/delegaciones', icon: Users2, tooltip: 'Gestiona las solicitudes de delegación de voto entre propietarios. Confirma o rechaza cada una.' },
-  { title: 'Soporte', url: '/admin/soporte', icon: TicketCheck, tooltip: 'Visualiza los tickets de soporte generados por los participantes durante la asamblea.' },
-  { title: 'Historial', url: '/admin/historial', icon: MessageSquare, tooltip: 'Registro de conversaciones del bot VERA con los participantes por WhatsApp.' },
-  { title: 'Auditoría', url: '/admin/auditoria', icon: FileText, tooltip: 'Trazabilidad completa de todas las acciones realizadas en el sistema.' },
+  { title: 'Asambleas', url: '/admin/asambleas', icon: CalendarDays, tourId: 'asambleas', tooltip: 'Crea, programa y gestiona las asambleas de tu copropiedad. Configura fecha, quórum y estado.' },
+  { title: 'Propietarios', url: '/admin/unidades', icon: HomeIcon, tourId: 'propietarios', tooltip: 'Catálogo de unidades inmobiliarias con propietarios, coeficientes y tipos configurables.' },
+  { title: 'Votantes / QR', url: '/admin/votantes', icon: QrCode, tourId: 'votantes', tooltip: 'Centro de acreditación: escanea el QR de cada participante para habilitarlo en la votación.' },
+  { title: 'Convocatoria', url: '/admin/convocatoria', icon: Mail, tourId: 'convocatoria', tooltip: 'Prepara y simula el envío de convocatorias por correo a los propietarios de la copropiedad.' },
+  { title: 'Delegaciones', url: '/admin/delegaciones', icon: Users2, tourId: 'delegaciones', tooltip: 'Gestiona las solicitudes de delegación de voto entre propietarios. Confirma o rechaza cada una.' },
+  { title: 'Soporte', url: '/admin/soporte', icon: TicketCheck, tourId: 'soporte', tooltip: 'Visualiza los tickets de soporte generados por los participantes durante la asamblea.' },
+  { title: 'Historial', url: '/admin/historial', icon: MessageSquare, tourId: 'historial', tooltip: 'Registro de conversaciones del bot VERA con los participantes por WhatsApp.' },
+  { title: 'Auditoría', url: '/admin/auditoria', icon: FileText, tourId: 'auditoria', tooltip: 'Trazabilidad completa de todas las acciones realizadas en el sistema.' },
 ];
 
 const superAdminItems = [
@@ -122,6 +123,7 @@ export default function AdminLayout() {
           to={item.url}
           className="hover:bg-sidebar-accent text-sidebar-foreground"
           activeClassName="bg-sidebar-primary text-sidebar-primary-foreground font-medium"
+          data-tour={item.tourId}
         >
           <item.icon className="mr-2 h-4 w-4" />
           <span className="flex-1">{item.title}</span>
@@ -142,7 +144,7 @@ export default function AdminLayout() {
     <SidebarProvider>
       <div className="flex min-h-screen w-full">
         <Sidebar>
-          <SidebarHeader className="border-b border-sidebar-border p-4">
+          <SidebarHeader className="border-b border-sidebar-border p-4" data-tour="workflow">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-sidebar-primary">
                 <Building2 className="h-5 w-5 text-sidebar-primary-foreground" />
@@ -217,6 +219,7 @@ export default function AdminLayout() {
         </SidebarInset>
       </div>
       <VeraChatBubble copropiedadContext={veraContext} />
+      <DemoTour isDemoMode={isDemoMode} />
     </SidebarProvider>
   );
 }
