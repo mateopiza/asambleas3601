@@ -219,6 +219,7 @@ export default function AdminLayout() {
         </SidebarInset>
       </div>
       <VeraChatBubble copropiedadContext={veraContext} />
+      <DemoTour isDemoMode={isDemoMode} />
     </SidebarProvider>
   );
 }
