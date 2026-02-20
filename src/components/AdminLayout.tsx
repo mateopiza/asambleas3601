@@ -28,6 +28,7 @@ import { Badge } from '@/components/ui/badge';
 import { supabase } from '@/integrations/supabase/client';
 import { useEffect, useState } from 'react';
 import { useDemoMode } from '@/contexts/DemoModeContext';
+import DemoTour from '@/components/DemoTour';
 
 const navItems = [
   { title: 'Asambleas', url: '/admin/asambleas', icon: CalendarDays, tourId: 'asambleas', tooltip: 'Crea, programa y gestiona las asambleas de tu copropiedad. Configura fecha, quórum y estado.' },
