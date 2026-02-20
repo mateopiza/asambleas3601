@@ -30,14 +30,14 @@ import { useEffect, useState } from 'react';
 import { useDemoMode } from '@/contexts/DemoModeContext';
 
 const navItems = [
-  { title: 'Asambleas', url: '/admin/asambleas', icon: CalendarDays, tooltip: 'Crea, programa y gestiona las asambleas de tu copropiedad. Configura fecha, quórum y estado.' },
-  { title: 'Propietarios', url: '/admin/unidades', icon: HomeIcon, tooltip: 'Catálogo de unidades inmobiliarias con propietarios, coeficientes y tipos configurables.' },
-  { title: 'Votantes / QR', url: '/admin/votantes', icon: QrCode, tooltip: 'Centro de acreditación: escanea el QR de cada participante para habilitarlo en la votación.' },
-  { title: 'Convocatoria', url: '/admin/convocatoria', icon: Mail, tooltip: 'Prepara y simula el envío de convocatorias por correo a los propietarios de la copropiedad.' },
-  { title: 'Delegaciones', url: '/admin/delegaciones', icon: Users2, tooltip: 'Gestiona las solicitudes de delegación de voto entre propietarios. Confirma o rechaza cada una.' },
-  { title: 'Soporte', url: '/admin/soporte', icon: TicketCheck, tooltip: 'Visualiza los tickets de soporte generados por los participantes durante la asamblea.' },
-  { title: 'Historial', url: '/admin/historial', icon: MessageSquare, tooltip: 'Registro de conversaciones del bot VERA con los participantes por WhatsApp.' },
-  { title: 'Auditoría', url: '/admin/auditoria', icon: FileText, tooltip: 'Trazabilidad completa de todas las acciones realizadas en el sistema.' },
+  { title: 'Asambleas', url: '/admin/asambleas', icon: CalendarDays, tourId: 'asambleas', tooltip: 'Crea, programa y gestiona las asambleas de tu copropiedad. Configura fecha, quórum y estado.' },
+  { title: 'Propietarios', url: '/admin/unidades', icon: HomeIcon, tourId: 'propietarios', tooltip: 'Catálogo de unidades inmobiliarias con propietarios, coeficientes y tipos configurables.' },
+  { title: 'Votantes / QR', url: '/admin/votantes', icon: QrCode, tourId: 'votantes', tooltip: 'Centro de acreditación: escanea el QR de cada participante para habilitarlo en la votación.' },
+  { title: 'Convocatoria', url: '/admin/convocatoria', icon: Mail, tourId: 'convocatoria', tooltip: 'Prepara y simula el envío de convocatorias por correo a los propietarios de la copropiedad.' },
+  { title: 'Delegaciones', url: '/admin/delegaciones', icon: Users2, tourId: 'delegaciones', tooltip: 'Gestiona las solicitudes de delegación de voto entre propietarios. Confirma o rechaza cada una.' },
+  { title: 'Soporte', url: '/admin/soporte', icon: TicketCheck, tourId: 'soporte', tooltip: 'Visualiza los tickets de soporte generados por los participantes durante la asamblea.' },
+  { title: 'Historial', url: '/admin/historial', icon: MessageSquare, tourId: 'historial', tooltip: 'Registro de conversaciones del bot VERA con los participantes por WhatsApp.' },
+  { title: 'Auditoría', url: '/admin/auditoria', icon: FileText, tourId: 'auditoria', tooltip: 'Trazabilidad completa de todas las acciones realizadas en el sistema.' },
 ];
 
 const superAdminItems = [
