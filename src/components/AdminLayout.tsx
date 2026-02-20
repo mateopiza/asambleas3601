@@ -122,6 +122,7 @@ export default function AdminLayout() {
           to={item.url}
           className="hover:bg-sidebar-accent text-sidebar-foreground"
           activeClassName="bg-sidebar-primary text-sidebar-primary-foreground font-medium"
+          data-tour={item.tourId}
         >
           <item.icon className="mr-2 h-4 w-4" />
           <span className="flex-1">{item.title}</span>
