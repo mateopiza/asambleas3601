@@ -22,7 +22,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
-import { Building2, CalendarDays, Home as HomeIcon, FileText, LogOut, Shield, Users2, TicketCheck, MessageSquare, Settings, ScrollText, QrCode, Mail, HelpCircle, AlertTriangle, Landmark } from 'lucide-react';
+import { Building2, CalendarDays, Home as HomeIcon, FileText, LogOut, Shield, Users2, TicketCheck, MessageSquare, Settings, ScrollText, QrCode, Mail, HelpCircle, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { supabase } from '@/integrations/supabase/client';
@@ -30,30 +30,15 @@ import { useEffect, useState } from 'react';
 import { useDemoMode } from '@/contexts/DemoModeContext';
 import DemoTour from '@/components/DemoTour';
 
-const navSections = [
-  {
-    label: 'Gestión de Asamblea',
-    items: [
-      { title: 'Asambleas', url: '/admin/asambleas', icon: CalendarDays, tourId: 'asambleas', tooltip: 'Crea, programa y gestiona las asambleas de tu copropiedad.' },
-      { title: 'Convocatoria', url: '/admin/convocatoria', icon: Mail, tourId: 'convocatoria', tooltip: 'Prepara y simula el envío de convocatorias por correo.' },
-    ],
-  },
-  {
-    label: 'Catastro & Personas',
-    items: [
-      { title: 'Unidades', url: '/admin/unidades', icon: Landmark, tourId: 'unidades', tooltip: 'Catálogo de unidades inmobiliarias: tipo, código y coeficiente de copropiedad.' },
-      { title: 'Propietarios', url: '/admin/votantes', icon: Users2, tourId: 'propietarios', tooltip: 'Propietarios y delegados asociados a cada unidad. Centro de acreditación y QR.' },
-      { title: 'Delegaciones', url: '/admin/delegaciones', icon: QrCode, tourId: 'delegaciones', tooltip: 'Gestiona las delegaciones de voto entre propietarios.' },
-    ],
-  },
-  {
-    label: 'Monitoreo',
-    items: [
-      { title: 'Soporte', url: '/admin/soporte', icon: TicketCheck, tourId: 'soporte', tooltip: 'Tickets de soporte generados por los participantes.' },
-      { title: 'Historial VERA', url: '/admin/historial', icon: MessageSquare, tourId: 'historial', tooltip: 'Conversaciones del bot VERA con participantes por WhatsApp.' },
-      { title: 'Auditoría', url: '/admin/auditoria', icon: FileText, tourId: 'auditoria', tooltip: 'Trazabilidad completa de todas las acciones del sistema.' },
-    ],
-  },
+const navItems = [
+  { title: 'Asambleas', url: '/admin/asambleas', icon: CalendarDays, tourId: 'asambleas', tooltip: 'Crea, programa y gestiona las asambleas de tu copropiedad. Configura fecha, quórum y estado.' },
+  { title: 'Propietarios', url: '/admin/unidades', icon: HomeIcon, tourId: 'propietarios', tooltip: 'Catálogo de unidades inmobiliarias con propietarios, coeficientes y tipos configurables.' },
+  { title: 'Votantes / QR', url: '/admin/votantes', icon: QrCode, tourId: 'votantes', tooltip: 'Centro de acreditación: escanea el QR de cada participante para habilitarlo en la votación.' },
+  { title: 'Convocatoria', url: '/admin/convocatoria', icon: Mail, tourId: 'convocatoria', tooltip: 'Prepara y simula el envío de convocatorias por correo a los propietarios de la copropiedad.' },
+  { title: 'Delegaciones', url: '/admin/delegaciones', icon: Users2, tourId: 'delegaciones', tooltip: 'Gestiona las solicitudes de delegación de voto entre propietarios. Confirma o rechaza cada una.' },
+  { title: 'Soporte', url: '/admin/soporte', icon: TicketCheck, tourId: 'soporte', tooltip: 'Visualiza los tickets de soporte generados por los participantes durante la asamblea.' },
+  { title: 'Historial', url: '/admin/historial', icon: MessageSquare, tourId: 'historial', tooltip: 'Registro de conversaciones del bot VERA con los participantes por WhatsApp.' },
+  { title: 'Auditoría', url: '/admin/auditoria', icon: FileText, tourId: 'auditoria', tooltip: 'Trazabilidad completa de todas las acciones realizadas en el sistema.' },
 ];
 
 const superAdminItems = [
@@ -131,7 +116,7 @@ export default function AdminLayout() {
 
   const roleMeta = roleLabels[authUser?.role ?? ''] ?? { label: authUser?.role, className: '' };
 
-  const renderNavItem = (item: typeof navSections[0]['items'][0]) => (
+  const renderNavItem = (item: typeof navItems[0]) => (
     <SidebarMenuItem key={item.title}>
       <SidebarMenuButton asChild>
         <NavLink
@@ -171,18 +156,16 @@ export default function AdminLayout() {
             </div>
           </SidebarHeader>
           <SidebarContent>
-            {navSections.map((section) => (
-              <SidebarGroup key={section.label}>
-                <SidebarGroupLabel className="text-[10px] font-semibold uppercase tracking-widest text-sidebar-foreground/40">
-                  {section.label}
-                </SidebarGroupLabel>
-                <SidebarGroupContent>
-                  <SidebarMenu>
-                    {section.items.map(renderNavItem)}
-                  </SidebarMenu>
-                </SidebarGroupContent>
-              </SidebarGroup>
-            ))}
+            <SidebarGroup>
+              <SidebarGroupLabel className="text-[10px] font-semibold uppercase tracking-widest text-sidebar-foreground/40">
+                Navegación
+              </SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  {navItems.map(renderNavItem)}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
 
             {isSuperAdmin && (
               <SidebarGroup>
