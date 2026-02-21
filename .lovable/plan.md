@@ -1,218 +1,137 @@
-# Plan: Demo Mode Completo con Datos Ricos y Aislamiento Local
 
-## Problema central
 
-Actualmente hay 1 asamblea, 1 pregunta activa y sin votos. Los usuarios demo que editen, muevan o cierren cosas afectan a todos los demás. La solución tiene dos partes:
+# Plan: Datos Demo Robustos + VERA V4-3
 
-1. **Datos ricos en la BD**: Poblar con asambleas en todos los estados, preguntas en todos los estados y votos simulados.
-2. **Demo Mode (escritura local)**: Cuando el usuario es `admin@demo.asamblea360.com` o `auditor@demo.asamblea360.com`, todas las operaciones de escritura (crear, editar, mover, eliminar, abrir/cerrar votación) se aplican solo al estado local de React. Al recargar, la BD real se restaura limpia.
+## Estado actual de los datos
 
----
-
-## Parte 1 — Datos a insertar en la BD (SQL)
-
-### 1.1 Asamblea finalizada con preguntas cerradas y votos
-
-```sql
--- Asamblea CERRADA con resultados históricos
-INSERT INTO public.asambleas (
-  id, copropiedad_id, nombre_evento, fecha_hora_inicio, fecha_hora_fin,
-  estado, admin_nombre, admin_email, admin_telefono, quorum_minimo_pct, total_unidades
-) VALUES (
-  'a1111111-0000-0000-0000-000000000001',
-  '7180e9ae-5aa0-47fa-91e7-312e3a111a24',
-  'Asamblea Extraordinaria 2025',
-  '2025-11-15 09:00:00+00',
-  '2025-11-15 13:30:00+00',
-  'CERRADA',
-  'Mateo Piza',
-  'mateopiza@s360.tech',
-  '+573001234567',
-  50.00, 100
-);
-
--- 3 preguntas cerradas con resultados para asamblea histórica
-INSERT INTO public.preguntas (id, asamblea_id, texto, estado, tipo_calculo, orden, fecha_apertura, fecha_cierre_ronda, opciones_json)
-VALUES
-  ('b1111111-0000-0000-0000-000000000001','a1111111-0000-0000-0000-000000000001',
-   '¿Aprobar el presupuesto de mantenimiento 2025?','Cerrada','COEFICIENTE',1,
-   '2025-11-15 09:30:00+00','2025-11-15 10:00:00+00','["SI","NO","ABSTENCION"]'),
-  ('b1111111-0000-0000-0000-000000000002','a1111111-0000-0000-0000-000000000001',
-   '¿Contratar empresa de vigilancia por 1 año?','Cerrada','NOMINAL',2,
-   '2025-11-15 10:15:00+00','2025-11-15 10:45:00+00','["SI","NO","ABSTENCION"]'),
-  ('b1111111-0000-0000-0000-000000000003','a1111111-0000-0000-0000-000000000001',
-   '¿Renovar el cuarto de basuras?','Cerrada','NOMINAL',3,
-   '2025-11-15 11:00:00+00','2025-11-15 11:30:00+00','["SI","NO","ABSTENCION"]');
-
--- 80 participantes para asamblea histórica (usando los mismos del censo)
--- Votos en registro_votos para simular resultados (30 SI, 10 NO, 5 ABSTENCION por pregunta)
-```
-
-### 1.2 Asamblea EN_SESION actual — agregar más preguntas
-
-```sql
--- Agregar preguntas pendientes y cerrada a la asamblea actual
-INSERT INTO public.preguntas (asamblea_id, texto, estado, tipo_calculo, orden, opciones_json)
-VALUES
-  ('b04914af-5058-4ffc-81d1-f5e5e5d5e56a',
-   '¿Aprobar el reglamento interno de zonas comunes?','Borrador','NOMINAL',2,'["SI","NO","ABSTENCION"]'),
-  ('b04914af-5058-4ffc-81d1-f5e5e5d5e56a',
-   '¿Autorizar cuota extraordinaria de $500.000 para reparación de fachada?','Borrador','COEFICIENTE',3,'["SI","NO","ABSTENCION"]'),
-  ('b04914af-5058-4ffc-81d1-f5e5e5d5e56a',
-   '¿Renovar contrato de administración por 2 años?','Cerrada','NOMINAL',4,'["SI","NO","ABSTENCION"]');
-
--- Votos para la pregunta cerrada de la asamblea actual (pregunta ID que se genera)
--- y votos simulados para la pregunta activa de presupuesto 2026
-```
-
-### 1.3 Asamblea CONVOCADA (próxima)
-
-```sql
-INSERT INTO public.asambleas (
-  id, copropiedad_id, nombre_evento, fecha_hora_inicio,
-  estado, admin_nombre, admin_email, quorum_minimo_pct, total_unidades
-) VALUES (
-  'a2222222-0000-0000-0000-000000000002',
-  '7180e9ae-5aa0-47fa-91e7-312e3a111a24',
-  'Asamblea General Ordinaria 2026 - Segunda Convocatoria',
-  '2026-04-10 08:00:00+00',
-  'CONVOCADA', 'Mateo Piza', 'mateopiza@s360.tech', 40.00, 100
-);
-
--- Preguntas en borrador para la próxima asamblea
-INSERT INTO public.preguntas (asamblea_id, texto, estado, tipo_calculo, orden, opciones_json)
-VALUES
-  ('a2222222-0000-0000-0000-000000000002',
-   '¿Aprobar el presupuesto anual 2026-2027?','Borrador','COEFICIENTE',1,'["SI","NO","ABSTENCION"]'),
-  ('a2222222-0000-0000-0000-000000000002',
-   '¿Elegir nuevo representante ante el Consejo de Administración?','Borrador','NOMINAL',2,'["SI","NO","ABSTENCION"]');
-```
-
-### 1.4 Votos simulados para dar vida a los resultados
-
-Insertar votos en `registro_votos` para:
-
-- Las 3 preguntas de la asamblea histórica (CERRADA)
-- La pregunta "¿Renovar contrato de administración?" (CERRADA) de la asamblea en curso
-- La pregunta activa actual "¿Presupuesto 2026?" con 20 votos ya registrados
+| Tabla | Registros | Problema |
+|---|---|---|
+| unidades | 100 | Nombres genéricos ("Propietario 1"), todos 1% coeficiente |
+| participantes_asamblea | 105 | Nombres genéricos heredados de unidades |
+| audit_logs | 165 | Solo 4 tipos de acciones (160 son VOTO) |
+| soporte_tickets | 8 | Pocos y sin asamblea vinculada |
+| conversations_history | 12 | Pocas conversaciones |
+| delegaciones | 5 | Solo CONFIRMADO, sin variedad de estados |
+| registro_votos | 160 | OK |
 
 ---
 
-## Parte 2 — Demo Mode (sin persistencia al servidor)
+## Parte 1 -- Enriquecer Unidades con datos realistas
 
-### Concepto
+Actualizar las 100 unidades existentes con:
+- Nombres colombianos reales (ej: "Carlos Andrés Mejía", "Luisa Fernanda Restrepo")
+- Emails realistas (ej: "carlos.mejia@gmail.com", "luisa.restrepo@hotmail.com")
+- Coeficientes variados segun tipo: apartamentos (~1.2%), penthouses (~2.5%), locales (~0.8%), parqueaderos (~0.3%), depositos (~0.2%)
+- Agregar unidades tipo `penthouse` y `oficina` (actualmente solo hay apartamento, deposito, parqueadero, local_comercial)
 
-Se crea un **contexto global `DemoModeContext**` que detecta si el usuario autenticado es un usuario demo. Cuando es demo:
-
-- Las operaciones de **lectura** van a la BD real normalmente (los datos ricos existen allí).
-- Las operaciones de **escritura** (insert, update, delete) se **interceptan** y aplican solo al estado local de React usando un override en memoria.
-- Un **banner amarillo** visible avisa: "Modo Demo — los cambios no se guardan".
-
-### Archivos a crear/modificar
-
-`**src/contexts/DemoModeContext.tsx**` (nuevo)
-
-- `isDemoMode: boolean` — true si el email del usuario es `admin@demo.asamblea360.com` o `auditor@demo.asamblea360.com`
-- `useDemoMode()` hook exportado
-- Lógica: almacena overrides locales por entidad (`preguntas`, `asambleas`, `participantes_asamblea`)
-
-`**src/hooks/useDemoPreguntas.ts**` (nuevo)
-
-- Wraps `usePreguntas` pero en modo demo intercepta las mutaciones
-- `localPreguntas`: estado local que parte de los datos reales de la BD
-- `updateLocalPregunta(id, changes)`, `deleteLocalPregunta(id)`, `addLocalPregunta(pregunta)`
-- `swapLocalPreguntas(idxA, idxB)` para reordenar
-- `openVotacionLocal(id)`, `closeVotacionLocal(id)` actualizan estado local con votos simulados
-
-**Modificar `src/components/asamblea/TabPreguntas.tsx**`
-
-- Si `isDemoMode`: reemplazar todas las llamadas a `supabase.from('preguntas').update/insert/delete` con llamadas al hook local
-- Si `isDemoMode`: `handleOpenVotacion` cambia estado localmente y simula algunos votos
-- Si `isDemoMode`: `handleCloseVotacion` cambia estado localmente
-- Si `isDemoMode`: `swap` intercambia posiciones localmente
-
-**Modificar `src/components/asamblea/PreguntaFormModal.tsx**`
-
-- Si `isDemoMode`: el submit llama a `onDemoSave(payload)` en lugar de `supabase.from('preguntas').insert/update`
-
-**Modificar `src/components/asamblea/AsambleaFormModal.tsx**`
-
-- Si `isDemoMode`: el submit llama al callback local
-
-**Agregar banner demo en `src/components/AdminLayout.tsx**`
-
-- Si `isDemoMode`: mostrar banner amarillo fijo en top con ícono ⚠️ "Modo Demo Activo — Los cambios no se guardan al servidor"
-
-### Flujo visual del Demo Mode
-
-```text
-Usuario demo inicia sesión
-        ↓
-DemoModeContext detecta email demo
-        ↓
-Banner amarillo visible en toda la app
-        ↓
-Datos reales de la BD se cargan normalmente (lectura)
-        ↓
-Usuario edita pregunta / mueve orden / abre votación
-        ↓
-Hook intercepta → aplica cambio solo en useState local
-        ↓
-UI refleja el cambio inmediatamente
-        ↓
-Al recargar → BD real restaura el estado original
-```
+SQL: UPDATE masivo con nombres colombianos reales para las 100 unidades.
 
 ---
 
-## Resumen de archivos a modificar/crear
+## Parte 2 -- Actualizar participantes con nombres reales
 
+Sincronizar los nombres de `participantes_asamblea` con los nuevos nombres de las unidades. Tambien actualizar los 5 delegados con nombres propios (no "Delegado de Propietario 1" sino "Andrea Vargas Torres").
 
-| Archivo                                         | Acción    | Detalle                                                                    |
-| ----------------------------------------------- | --------- | -------------------------------------------------------------------------- |
-| **SQL**                                         | Ejecutar  | Asambleas CERRADA y CONVOCADA, preguntas en todos estados, votos simulados |
-| `src/contexts/DemoModeContext.tsx`              | Crear     | Context + hook isDemoMode + store local por entidad                        |
-| `src/hooks/useDemoPreguntas.ts`                 | Crear     | Hook que gestiona preguntas locales en modo demo                           |
-| `src/components/asamblea/TabPreguntas.tsx`      | Modificar | Usar hook demo para todas las mutaciones                                   |
-| `src/components/asamblea/PreguntaFormModal.tsx` | Modificar | Prop `onDemoSave` para modo demo                                           |
-| `src/components/asamblea/AsambleaFormModal.tsx` | Modificar | Skip supabase write en modo demo                                           |
-| `src/components/AdminLayout.tsx`                | Modificar | Agregar banner amarillo si isDemoMode                                      |
-| `src/App.tsx`                                   | Modificar | Wrappear con DemoModeProvider                                              |
+---
 
+## Parte 3 -- Crear participantes para las otras 2 asambleas
+
+Actualmente solo la asamblea EN_SESION tiene participantes. Agregar:
+- 80 participantes para la asamblea CERRADA (Nov 2025)
+- 50 participantes para la asamblea CONVOCADA (2026 segunda convocatoria)
+
+---
+
+## Parte 4 -- Audit logs robustos (30+ registros nuevos)
+
+Insertar registros de auditoria variados cubriendo todas las acciones del sistema:
+
+| Accion | Cantidad | Descripcion |
+|---|---|---|
+| ONBOARDING_DONE | 2 | Onboarding completado por admins |
+| INVITE_ADMIN | 3 | Invitaciones enviadas |
+| ASAMBLEA_ESTADO | 4 | Cambios de estado (CONVOCADA->EN_SESION, etc) |
+| PREGUNTA_ABRIR | 4 | Apertura de preguntas |
+| PREGUNTA_CERRAR | 3 | Cierre de preguntas |
+| DELEGACION_CONFIRMADA | 5 | Confirmacion de delegaciones |
+| DELEGACION_RECHAZADA | 2 | Rechazos de delegacion |
+| ACREDITACION_QR | 8 | Escaneos de QR presencial |
+| ACREDITACION_VIRTUAL | 5 | Acreditaciones por chat |
+| LOGIN | 4 | Inicios de sesion |
+| SOPORTE_ESCALADO | 3 | Escalamientos a soporte |
+
+---
+
+## Parte 5 -- Soporte tickets mas completos (10+ nuevos)
+
+Agregar tickets vinculados a asambleas y participantes reales con variedad de estados y prioridades:
+- 4 abiertos (prioridad alta/media)
+- 3 en_proceso (con notas internas)
+- 3 cerrados (con resuelto_por y fecha cierre)
+- Vinculados a la asamblea EN_SESION y a participantes reales
+
+---
+
+## Parte 6 -- Conversaciones de VERA mas ricas (15+ nuevas)
+
+Insertar conversaciones que muestren flujos completos:
+- Flujo de acreditacion completo (3-4 mensajes de un mismo telefono)
+- Consulta sobre delegacion
+- Consulta sobre documentos
+- Intento de voto
+- Escalamiento a soporte
+- Consulta de fecha/hora
+- Usuario no reconocido
+- Variedad de intenciones: `acreditacion`, `delegacion`, `votacion`, `soporte`, `consulta_general`, `habeas_data`
+
+---
+
+## Parte 7 -- Delegaciones con variedad de estados
+
+Agregar 5 delegaciones mas:
+- 2 PENDIENTE (sin confirmar por el admin)
+- 1 RECHAZADO (con notas del admin explicando el motivo)
+- 2 tipo "PRESENCIAL" (en lugar de solo DIGITAL)
+
+---
+
+## Parte 8 -- Actualizar System Prompt VERA a V4-3
+
+Actualizar `supabase/functions/vera-chat/index.ts` con el prompt V4-3 subido por el usuario. Los cambios principales del V4-3 vs V4-2 incluyen:
+- Variables de contexto mas detalladas (correo_registrado, datos_faltantes, delegacion_pendiente, qr_generado, qr_escaneado, hora_asamblea)
+- Flujo de delegacion digital/presencial mas detallado
+- Paso de votacion con confirmacion explicita
+- Reglas inamovibles expandidas (10 -> 12 reglas)
+
+---
+
+## Resumen de cambios
+
+| Accion | Metodo | Resultado esperado |
+|---|---|---|
+| Actualizar 100 unidades | SQL UPDATE | Nombres reales, coeficientes variados |
+| Actualizar 105 participantes | SQL UPDATE | Nombres sincronizados con unidades |
+| 130 participantes nuevos | SQL INSERT | Asambleas CERRADA y CONVOCADA pobladas |
+| 30+ audit logs | SQL INSERT | Todas las acciones representadas |
+| 10+ soporte tickets | SQL INSERT | Variedad de estados/prioridades |
+| 15+ conversaciones | SQL INSERT | Flujos completos de VERA |
+| 7 delegaciones nuevas | SQL INSERT | Estados PENDIENTE, RECHAZADO, PRESENCIAL |
+| VERA V4-3 | Edicion de codigo | Prompt actualizado |
 
 ## Seccion Tecnica
 
-### Detección de usuario demo
+### Archivos a modificar:
+- `supabase/functions/vera-chat/index.ts` -- Actualizar SYSTEM_PROMPT con V4-3
 
-```typescript
-// En DemoModeContext.tsx
-const DEMO_EMAILS = ['admin@demo.asamblea360.com', 'auditor@demo.asamblea360.com'];
-const isDemoMode = DEMO_EMAILS.includes(authUser?.user.email ?? '');
-```
+### SQL a ejecutar (en orden):
+1. UPDATE unidades con nombres colombianos reales y coeficientes variados
+2. UPDATE participantes_asamblea sincronizando nombres
+3. UPDATE delegados con nombres propios
+4. INSERT participantes para asambleas CERRADA y CONVOCADA
+5. INSERT audit_logs variados (~30 registros)
+6. INSERT soporte_tickets (~10 registros)
+7. INSERT conversations_history (~15 registros)
+8. INSERT delegaciones con estados variados (~7 registros)
 
-### Local store por entidad
-
-```typescript
-// Store en memoria (no localStorage para no persistir entre sesiones)
-const [localOverrides, setLocalOverrides] = useState<{
-  preguntas: Record<string, Partial<GestionPregunta>>;    // id → override fields
-  deletedPreguntas: Set<string>;                          // ids eliminados localmente
-  addedPreguntas: GestionPregunta[];                     // nuevas preguntas locales
-}>({ preguntas: {}, deletedPreguntas: new Set(), addedPreguntas: [] });
-```
-
-### Votos simulados al abrir/cerrar votación (demo)
-
-Cuando un usuario demo abre y luego cierra una votación, el sistema simula automáticamente votos para que los resultados se vean con datos (p.ej. 65% SI, 25% NO, 10% ABSTENCIÓN) directamente en el estado local, sin tocar el servidor.
-
-### SQL a ejecutar manualmente (Cloud View → Run SQL)
-
-Se deben ejecutar 4 bloques SQL:
-
-1. Asamblea CERRADA 2025 + 3 preguntas cerradas
-2. Votos simulados para asamblea histórica (usando participante IDs existentes)
-3. Preguntas adicionales para asamblea EN_SESION actual
-4. Asamblea CONVOCADA 2026 + 2 preguntas en borrador  
-  
-  
-AGREGA QUE CHAT DE IA DEBE RECONOCER SI LE HABLAN DE DEL PERFIL DE ADMIN O AUDITOR Y RESPONDERLES EN BASE A ESE ROL Y NO COMO SI FUERAN PROPIETARIOS OFRECIENDOLE COSAS COMO EDITAR O TALES PERO NO DEBE SABER HACERLAS ES SOLO DEM
+### Nombres colombianos a usar (muestra):
+Carlos Mejia, Luisa Restrepo, Andres Gutierrez, Maria Fernanda Lopez, Santiago Herrera, Valentina Castro, Juan Pablo Rios, Camila Ochoa, Diego Salazar, Natalia Giraldo, Felipe Cardona, Ana Maria Velez, Sebastian Munoz, Carolina Agudelo, Mateo Arango, Laura Montoya, Daniel Zapata, Isabella Ruiz, Alejandro Botero, Juliana Ospina...
