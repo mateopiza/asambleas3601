@@ -186,6 +186,12 @@ const Asambleas = () => {
         asamblea={editingAsamblea}
         onSaved={fetchAsambleas}
       />
+
+      <DemoSetupWizard
+        open={wizardOpen}
+        onOpenChange={setWizardOpen}
+        asambleaEnSesionId={asambleas.find(a => a.estado === 'EN_SESION')?.id}
+      />
     </div>
   );
 };
