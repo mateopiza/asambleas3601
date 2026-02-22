@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Button } from '@/components/ui/button';
 import { X, ChevronRight, ChevronLeft, Sparkles, MapPin } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { Progress } from '@/components/ui/progress';
 
 interface TourStep {
   selector: string;
@@ -13,57 +14,63 @@ interface TourStep {
 
 const TOUR_STEPS: TourStep[] = [
   {
+    selector: '[data-tour="workflow"]',
+    title: '👋 Bienvenido a Asamblea360',
+    description: 'Esta es una plataforma completa para gestionar asambleas de propiedad horizontal. En este demo explorarás una copropiedad con 100 unidades, 3 asambleas y datos realistas.\n\nTodo lo que hagas aquí es seguro — los cambios no se guardan.',
+    position: 'bottom',
+  },
+  {
     selector: '[data-tour="asambleas"]',
     title: '1. Asambleas',
-    description: 'Aquí creas, programas y gestionas las asambleas. Puedes tener asambleas Convocadas, En Sesión o Cerradas. Es el punto de partida de todo el flujo.',
+    description: 'Aquí creas, programas y gestionas las asambleas. Hay 3 asambleas de ejemplo:\n\n• Cerrada (Nov 2025) — con resultados finales\n• En Sesión (2026) — votación en curso\n• Convocada (Segunda convocatoria) — próxima\n\nHaz clic en cualquiera para explorar.',
     position: 'right',
   },
   {
     selector: '[data-tour="propietarios"]',
-    title: '2. Propietarios',
-    description: 'Catálogo de unidades inmobiliarias con sus propietarios, coeficientes y tipos. Desde aquí se importa el censo que alimenta la votación.',
+    title: '2. Unidades Inmobiliarias',
+    description: 'La estructura de datos es:\n\n🏢 Unidad Inmobiliaria → el espacio físico (APT-001, LC-002, PKG-015)\n👤 Propietario → dueño de la unidad (identificado por correo y celular)\n🤝 Delegado → puede ser el mismo propietario u otra persona\n\nTodo se vincula por correo electrónico y número celular.',
     position: 'right',
   },
   {
     selector: '[data-tour="votantes"]',
     title: '3. Votantes / QR',
-    description: 'Centro de acreditación: escanea el QR de cada participante para habilitarlo. Sin acreditación no pueden votar.',
+    description: 'Centro de acreditación presencial. Cada participante tiene un código QR único que se escanea al llegar.\n\nSin acreditación, no pueden votar. El quórum se calcula en tiempo real por coeficientes.',
     position: 'right',
   },
   {
     selector: '[data-tour="convocatoria"]',
     title: '4. Convocatoria',
-    description: 'Prepara y simula el envío de convocatorias por correo a los propietarios de la copropiedad.',
+    description: 'Prepara y envía convocatorias por correo a los propietarios. Incluye tracking de entrega: entregado, abierto, error, sin abrir.\n\nPrueba seleccionar una asamblea y enviando la convocatoria simulada.',
     position: 'right',
   },
   {
     selector: '[data-tour="delegaciones"]',
     title: '5. Delegaciones',
-    description: 'Gestiona las solicitudes de delegación de voto entre propietarios. Un delegado puede representar hasta 3 unidades.',
+    description: 'Gestiona las solicitudes de delegación de voto. Un delegado puede representar hasta 3 unidades.\n\nHay delegaciones en estados: Confirmada, Pendiente, Rechazada (digital y presencial).',
     position: 'right',
   },
   {
     selector: '[data-tour="soporte"]',
     title: '6. Soporte',
-    description: 'Visualiza los tickets de soporte generados por los participantes durante la asamblea vía WhatsApp.',
+    description: 'Tickets generados automáticamente por VERA cuando un participante necesita ayuda. Incluyen notas internas y estados de resolución.',
     position: 'right',
   },
   {
     selector: '[data-tour="historial"]',
-    title: '7. Historial',
-    description: 'Registro completo de las conversaciones del bot VERA con los participantes por WhatsApp.',
+    title: '7. Historial de VERA',
+    description: 'Todas las conversaciones del bot VERA con participantes por WhatsApp. Filtra por intención: acreditación, votación, delegación, soporte, etc.',
     position: 'right',
   },
   {
     selector: '[data-tour="auditoria"]',
     title: '8. Auditoría',
-    description: 'Trazabilidad completa de todas las acciones realizadas en el sistema. Cada operación queda registrada.',
+    description: 'Trazabilidad completa con badges de color por tipo de acción. Cada voto, acreditación, delegación y cambio queda registrado con fecha y detalle.',
     position: 'right',
   },
   {
     selector: '[data-tour="workflow"]',
-    title: '🔄 Flujo de trabajo',
-    description: 'El flujo típico es:\n\n1️⃣ Crear asamblea (Convocada)\n2️⃣ Importar propietarios/unidades\n3️⃣ Enviar convocatoria\n4️⃣ Abrir sesión (En Sesión)\n5️⃣ Acreditar participantes con QR\n6️⃣ Crear preguntas y abrir votación\n7️⃣ Los propietarios votan por WhatsApp\n8️⃣ Cerrar votación y ver resultados\n9️⃣ Cerrar asamblea',
+    title: '🔄 Flujo de trabajo completo',
+    description: '1️⃣ Crear asamblea (Convocada)\n2️⃣ Importar unidades/propietarios\n3️⃣ Enviar convocatoria\n4️⃣ Abrir sesión (En Sesión)\n5️⃣ Acreditar con QR presencial\n6️⃣ Crear preguntas y abrir votación\n7️⃣ Propietarios votan por WhatsApp\n8️⃣ Cerrar votación y ver resultados\n9️⃣ Cerrar asamblea',
     position: 'bottom',
   },
 ];
@@ -80,7 +87,6 @@ export default function DemoTour({ isDemoMode }: DemoTourProps) {
   const [rect, setRect] = useState<DOMRect | null>(null);
   const intervalRef = useRef<ReturnType<typeof setInterval>>();
 
-  // Show tour automatically for demo users if not dismissed this session
   useEffect(() => {
     if (isDemoMode && !sessionStorage.getItem(TOUR_SESSION_KEY)) {
       const timer = setTimeout(() => setActive(true), 1200);
@@ -131,7 +137,6 @@ export default function DemoTour({ isDemoMode }: DemoTourProps) {
 
   if (!isDemoMode) return null;
 
-  // Floating button to re-open tour
   if (!active) {
     return (
       <button
@@ -148,55 +153,30 @@ export default function DemoTour({ isDemoMode }: DemoTourProps) {
   const step = TOUR_STEPS[currentStep];
   const isLast = currentStep === TOUR_STEPS.length - 1;
   const pos = step.position ?? 'right';
+  const progressPct = ((currentStep + 1) / TOUR_STEPS.length) * 100;
 
-  // Calculate tooltip position
   let tooltipStyle: React.CSSProperties = {};
   if (rect) {
     if (pos === 'right') {
-      tooltipStyle = {
-        position: 'fixed',
-        top: Math.max(8, rect.top - 8),
-        left: rect.right + 16,
-        maxWidth: 360,
-      };
+      tooltipStyle = { position: 'fixed', top: Math.max(8, rect.top - 8), left: rect.right + 16, maxWidth: 380 };
     } else {
-      tooltipStyle = {
-        position: 'fixed',
-        top: rect.bottom + 16,
-        left: Math.max(16, rect.left),
-        maxWidth: 400,
-      };
+      tooltipStyle = { position: 'fixed', top: rect.bottom + 16, left: Math.max(16, rect.left), maxWidth: 420 };
     }
   } else {
-    // Fallback center
-    tooltipStyle = {
-      position: 'fixed',
-      top: '50%',
-      left: '50%',
-      transform: 'translate(-50%, -50%)',
-      maxWidth: 420,
-    };
+    tooltipStyle = { position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', maxWidth: 420 };
   }
 
   return createPortal(
     <div className="fixed inset-0 z-[9999]" onClick={dismiss}>
-      {/* Overlay */}
       <div className="absolute inset-0 bg-black/40 transition-opacity" />
 
-      {/* Highlight cutout */}
       {rect && (
         <div
           className="absolute rounded-lg ring-4 ring-primary/80 bg-transparent pointer-events-none transition-all duration-300"
-          style={{
-            top: rect.top - 4,
-            left: rect.left - 4,
-            width: rect.width + 8,
-            height: rect.height + 8,
-          }}
+          style={{ top: rect.top - 4, left: rect.left - 4, width: rect.width + 8, height: rect.height + 8 }}
         />
       )}
 
-      {/* Tooltip card */}
       <AnimatePresence mode="wait">
         <motion.div
           key={currentStep}
@@ -221,6 +201,11 @@ export default function DemoTour({ isDemoMode }: DemoTourProps) {
           <p className="text-xs text-muted-foreground whitespace-pre-line leading-relaxed mb-4">
             {step.description}
           </p>
+
+          {/* Progress bar */}
+          <div className="mb-3">
+            <Progress value={progressPct} className="h-1" />
+          </div>
 
           <div className="flex items-center justify-between">
             <span className="text-[10px] text-muted-foreground font-medium">

@@ -11,6 +11,8 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Progress } from '@/components/ui/progress';
 import AsambleaFormModal from '@/components/asamblea/AsambleaFormModal';
+import DemoSetupWizard from '@/components/asamblea/DemoSetupWizard';
+import { useDemoMode } from '@/contexts/DemoModeContext';
 import PageInfoBanner from '@/components/PageInfoBanner';
 
 const estadoBadgeVariant: Record<EstadoAsamblea, 'default' | 'secondary' | 'destructive' | 'outline'> = {
@@ -37,8 +39,10 @@ const Asambleas = () => {
   const [asambleas, setAsambleas] = useState<AsambleaConQuorum[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
+  const [wizardOpen, setWizardOpen] = useState(false);
   const [editingAsamblea, setEditingAsamblea] = useState<ConfigAsamblea | null>(null);
   const { authUser } = useAuth();
+  const { isDemoMode } = useDemoMode();
   const navigate = useNavigate();
 
   const fetchAsambleas = useCallback(async () => {
@@ -111,7 +115,15 @@ const Asambleas = () => {
           <p className="text-muted-foreground">Gestión de asambleas de copropiedad</p>
         </div>
         {authUser?.role !== 'viewer' && (
-          <Button onClick={() => { setEditingAsamblea(null); setModalOpen(true); }}>
+          <Button onClick={() => {
+            if (isDemoMode && !sessionStorage.getItem('demo-wizard-shown')) {
+              sessionStorage.setItem('demo-wizard-shown', 'true');
+              setWizardOpen(true);
+            } else {
+              setEditingAsamblea(null);
+              setModalOpen(true);
+            }
+          }}>
             <Plus className="mr-2 h-4 w-4" />
             Nueva Asamblea
           </Button>
@@ -173,6 +185,12 @@ const Asambleas = () => {
         onOpenChange={setModalOpen}
         asamblea={editingAsamblea}
         onSaved={fetchAsambleas}
+      />
+
+      <DemoSetupWizard
+        open={wizardOpen}
+        onOpenChange={setWizardOpen}
+        asambleaEnSesionId={asambleas.find(a => a.estado === 'EN_SESION')?.id}
       />
     </div>
   );
