@@ -11,6 +11,8 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Progress } from '@/components/ui/progress';
 import AsambleaFormModal from '@/components/asamblea/AsambleaFormModal';
+import DemoSetupWizard from '@/components/asamblea/DemoSetupWizard';
+import { useDemoMode } from '@/contexts/DemoModeContext';
 import PageInfoBanner from '@/components/PageInfoBanner';
 
 const estadoBadgeVariant: Record<EstadoAsamblea, 'default' | 'secondary' | 'destructive' | 'outline'> = {
