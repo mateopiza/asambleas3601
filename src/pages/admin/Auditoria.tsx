@@ -1,8 +1,9 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useMemo } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -13,6 +14,28 @@ import type { AuditLog } from '@/types/database';
 import PageInfoBanner from '@/components/PageInfoBanner';
 
 const PAGE_SIZE = 50;
+
+const accionColor: Record<string, string> = {
+  VOTO: 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200',
+  ACREDITACION_QR: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200',
+  ACREDITACION_VIRTUAL: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200',
+  PREGUNTA_ABRIR: 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200',
+  PREGUNTA_CERRAR: 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200',
+  PREGUNTA_CREADA: 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200',
+  DELEGACION_CONFIRMADA: 'bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200',
+  DELEGACION_RECHAZADA: 'bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200',
+  SOPORTE_ESCALADO: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200',
+  LOGIN: 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300',
+  ASAMBLEA_ESTADO: 'bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200',
+  CONVOCATORIA_ENVIADA: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900 dark:text-cyan-200',
+  CSV_IMPORTADO: 'bg-teal-100 text-teal-800 dark:bg-teal-900 dark:text-teal-200',
+  UNIDAD_CREADA: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900 dark:text-indigo-200',
+  UNIDAD_EDITADA: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900 dark:text-indigo-200',
+  COPROPIEDAD_ACTUALIZADA: 'bg-pink-100 text-pink-800 dark:bg-pink-900 dark:text-pink-200',
+  ONBOARDING_DONE: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200',
+  INVITE_ADMIN: 'bg-violet-100 text-violet-800 dark:bg-violet-900 dark:text-violet-200',
+  USER_CREATED: 'bg-lime-100 text-lime-800 dark:bg-lime-900 dark:text-lime-200',
+};
 
 const Auditoria = () => {
   const { authUser } = useAuth();
@@ -45,6 +68,13 @@ const Auditoria = () => {
     });
   }, [authUser]);
 
+  // Map assembly IDs to names
+  const asambleaMap = useMemo(() => {
+    const m = new Map<string, string>();
+    asambleas.forEach(a => m.set(a.id, a.nombre));
+    return m;
+  }, [asambleas]);
+
   const fetchLogs = useCallback(async () => {
     setLoading(true);
     let query = supabase
@@ -76,10 +106,29 @@ const Auditoria = () => {
 
   useEffect(() => { fetchLogs(); }, [fetchLogs]);
 
+  // Summary counts
+  const summaryCounts = useMemo(() => {
+    const categories: Record<string, { label: string; count: number }> = {
+      votos: { label: 'Votos', count: 0 },
+      acreditaciones: { label: 'Acreditaciones', count: 0 },
+      preguntas: { label: 'Preguntas', count: 0 },
+      delegaciones: { label: 'Delegaciones', count: 0 },
+      otros: { label: 'Otros', count: 0 },
+    };
+    logs.forEach(l => {
+      if (l.accion === 'VOTO') categories.votos.count++;
+      else if (l.accion.startsWith('ACREDITACION')) categories.acreditaciones.count++;
+      else if (l.accion.startsWith('PREGUNTA')) categories.preguntas.count++;
+      else if (l.accion.startsWith('DELEGACION')) categories.delegaciones.count++;
+      else categories.otros.count++;
+    });
+    return Object.values(categories).filter(c => c.count > 0);
+  }, [logs]);
+
   const exportCSV = () => {
-    const header = 'accion,usuario_id,asamblea_id,fecha,detalle';
+    const header = 'accion,usuario_id,asamblea,fecha,detalle';
     const rows = logs.map(l =>
-      `"${l.accion}","${l.usuario_id || ''}","${l.asamblea_id || ''}","${l.created_at || ''}","${JSON.stringify(l.datos_json || {}).replace(/"/g, '""')}"`
+      `"${l.accion}","${l.usuario_id || ''}","${l.asamblea_id ? (asambleaMap.get(l.asamblea_id) || l.asamblea_id) : ''}","${l.created_at || ''}","${JSON.stringify(l.datos_json || {}).replace(/"/g, '""')}"`
     );
     const csv = [header, ...rows].join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -105,6 +154,20 @@ const Auditoria = () => {
           <Download className="mr-2 h-4 w-4" /> Exportar CSV
         </Button>
       </div>
+
+      {/* Summary cards */}
+      {!loading && summaryCounts.length > 0 && (
+        <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
+          {summaryCounts.map(c => (
+            <Card key={c.label}>
+              <CardContent className="p-3 text-center">
+                <p className="text-2xl font-bold text-primary">{c.count}</p>
+                <p className="text-xs text-muted-foreground">{c.label}</p>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
 
       <div className="mb-4 flex flex-wrap gap-3">
         <Select value={filterAccion} onValueChange={v => { setFilterAccion(v === '_all' ? '' : v); setPage(0); }}>
@@ -146,7 +209,6 @@ const Auditoria = () => {
               <TableHeader>
                 <TableRow>
                   <TableHead>Acción</TableHead>
-                  <TableHead>Usuario</TableHead>
                   <TableHead>Asamblea</TableHead>
                   <TableHead>Fecha</TableHead>
                   <TableHead>Detalle</TableHead>
@@ -155,10 +217,15 @@ const Auditoria = () => {
               <TableBody>
                 {logs.map(l => (
                   <TableRow key={l.id}>
-                    <TableCell className="font-medium">{l.accion}</TableCell>
-                    <TableCell className="text-xs text-muted-foreground">{l.usuario_id?.slice(0, 8) || '—'}</TableCell>
-                    <TableCell>{l.asamblea_id || '—'}</TableCell>
+                    <TableCell>
+                      <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${accionColor[l.accion] || 'bg-muted text-muted-foreground'}`}>
+                        {l.accion}
+                      </span>
+                    </TableCell>
                     <TableCell className="text-sm">
+                      {l.asamblea_id ? (asambleaMap.get(l.asamblea_id) || l.asamblea_id.slice(0, 8) + '…') : '—'}
+                    </TableCell>
+                    <TableCell className="text-sm whitespace-nowrap">
                       {l.created_at ? format(new Date(l.created_at), "dd/MM/yy HH:mm", { locale: es }) : '—'}
                     </TableCell>
                     <TableCell className="max-w-xs truncate text-xs text-muted-foreground">
