@@ -115,7 +115,15 @@ const Asambleas = () => {
           <p className="text-muted-foreground">Gestión de asambleas de copropiedad</p>
         </div>
         {authUser?.role !== 'viewer' && (
-          <Button onClick={() => { setEditingAsamblea(null); setModalOpen(true); }}>
+          <Button onClick={() => {
+            if (isDemoMode && !sessionStorage.getItem('demo-wizard-shown')) {
+              sessionStorage.setItem('demo-wizard-shown', 'true');
+              setWizardOpen(true);
+            } else {
+              setEditingAsamblea(null);
+              setModalOpen(true);
+            }
+          }}>
             <Plus className="mr-2 h-4 w-4" />
             Nueva Asamblea
           </Button>
