@@ -39,8 +39,10 @@ const Asambleas = () => {
   const [asambleas, setAsambleas] = useState<AsambleaConQuorum[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
+  const [wizardOpen, setWizardOpen] = useState(false);
   const [editingAsamblea, setEditingAsamblea] = useState<ConfigAsamblea | null>(null);
   const { authUser } = useAuth();
+  const { isDemoMode } = useDemoMode();
   const navigate = useNavigate();
 
   const fetchAsambleas = useCallback(async () => {
